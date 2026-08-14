@@ -14,7 +14,7 @@ type Domain = {
   color: string;
   soft: string;
   tagline: string;
-  question: Question;
+  questions: Question[];
 };
 type Attempt = { domain: DomainId; score: number; date: string };
 type ProgressState = { xp: number; completed: DomainId[]; attempts: Attempt[]; baselineDate?: string };
@@ -23,100 +23,390 @@ const domains: Domain[] = [
   {
     id: "reading", name: "Lectură", role: "Detectiv de sens", icon: "📚", color: "#7057ef", soft: "#eeeaff",
     tagline: "Găsește indicii, idei și perspective.",
-    question: {
-      prompt: "Mara nu notează măsurarea fiindcă recipientul fusese răsturnat. Ce arată alegerea ei?",
-      choices: [
-        { label: "Că datele trebuie să fie corecte și explicabile", correct: true },
-        { label: "Că nu îi place să lucreze cu numere", correct: false },
-        { label: "Că orice măsurare este inutilă", correct: false },
-      ],
-      feedback: "Exact: o concluzie bună pornește de la date în care putem avea încredere.",
-    },
+    questions: [
+      {
+        prompt: "Mara nu notează măsurarea fiindcă recipientul fusese răsturnat. Ce arată alegerea ei?",
+        choices: [
+          { label: "Că datele trebuie să fie corecte și explicabile", correct: true },
+          { label: "Că nu îi place să lucreze cu numere", correct: false },
+          { label: "Că orice măsurare este inutilă", correct: false },
+        ],
+        feedback: "O concluzie bună pornește de la date în care putem avea încredere.",
+      },
+      {
+        prompt: "«Tudor a râs de harta sunetelor. După ce a văzut-o, a propus să adauge o legendă.» Ce putem deduce?",
+        choices: [
+          { label: "Tudor și-a schimbat părerea și a ajutat ideea", correct: true },
+          { label: "Tudor nu a înțeles niciodată proiectul", correct: false },
+          { label: "Legenda a fost ideea profesorului", correct: false },
+        ],
+        feedback: "Acțiunea lui de la final este indiciul că și-a revizuit prima reacție.",
+      },
+      {
+        prompt: "Un text explică dansul albinelor, apoi arată cum cercetătorii îl testează. Care este ideea principală?",
+        choices: [
+          { label: "Albinele comunică despre hrană, iar explicația poate fi verificată", correct: true },
+          { label: "Toate albinele dansează exact la fel", correct: false },
+          { label: "Cercetătorii produc miere în laborator", correct: false },
+        ],
+        feedback: "Ideea principală acoperă întregul text, nu doar un detaliu interesant.",
+      },
+      {
+        prompt: "Care propoziție este cea mai bună dovadă că arborii tineri au nevoie de îngrijire după plantare?",
+        choices: [
+          { label: "«Arborii tineri necesită apă și protecție în primii ani.»", correct: true },
+          { label: "«Copacii pot avea coroane mari.»", correct: false },
+          { label: "«În oraș există multe străzi.»", correct: false },
+        ],
+        feedback: "Dovada bună susține direct afirmația, fără să ne oblige să ghicim.",
+      },
+      {
+        prompt: "În propoziția «Harta a transformat o impresie într-o întrebare», ce înseamnă cel mai probabil expresia?",
+        choices: [
+          { label: "O observație vagă a devenit ceva ce putea fi cercetat", correct: true },
+          { label: "Harta s-a transformat fizic într-un semn de întrebare", correct: false },
+          { label: "Elevii au uitat ce observaseră", correct: false },
+        ],
+        feedback: "Expresia descrie trecerea de la o senzație la o investigație clară.",
+      },
+    ],
   },
   {
     id: "math", name: "Matematică", role: "Arhitect de numere", icon: "➗", color: "#f05d78", soft: "#ffe9ee",
     tagline: "Modelează lumea cu numere și forme.",
-    question: {
-      prompt: "O rețetă pentru 4 persoane folosește 300 g de făină. Câtă făină trebuie pentru 6 persoane?",
-      choices: [
-        { label: "400 g", correct: false }, { label: "450 g", correct: true }, { label: "600 g", correct: false },
-      ],
-      feedback: "Corect: 300 ÷ 4 = 75 g pentru o persoană, iar 75 × 6 = 450 g.",
-    },
+    questions: [
+      {
+        prompt: "O rețetă pentru 4 persoane folosește 300 g de făină. Câtă făină trebuie pentru 6 persoane?",
+        choices: [
+          { label: "400 g", correct: false }, { label: "450 g", correct: true }, { label: "600 g", correct: false },
+        ],
+        feedback: "300 ÷ 4 = 75 g pentru o persoană, iar 75 × 6 = 450 g.",
+      },
+      {
+        prompt: "Care fracție este mai mare?",
+        choices: [
+          { label: "3/4", correct: true }, { label: "5/8", correct: false }, { label: "Sunt egale", correct: false },
+        ],
+        feedback: "3/4 devine 6/8, iar 6/8 este mai mare decât 5/8.",
+      },
+      {
+        prompt: "Un film începe la 17:45 și durează 1 oră și 38 de minute. Când se termină?",
+        choices: [
+          { label: "19:13", correct: false }, { label: "19:23", correct: true }, { label: "18:83", correct: false },
+        ],
+        feedback: "17:45 + 1 oră = 18:45, apoi încă 38 minute înseamnă 19:23.",
+      },
+      {
+        prompt: "Un dreptunghi are lungimea 9 cm și lățimea 5 cm. Care este aria lui?",
+        choices: [
+          { label: "28 cm²", correct: false }, { label: "45 cm²", correct: true }, { label: "14 cm²", correct: false },
+        ],
+        feedback: "Aria este lungime × lățime: 9 × 5 = 45 cm². 28 cm ar fi perimetrul.",
+      },
+      {
+        prompt: "Nor a citit 18 pagini luni, 25 marți, 12 miercuri și 25 joi. Câte pagini a citit în total?",
+        choices: [
+          { label: "70", correct: false }, { label: "80", correct: true }, { label: "90", correct: false },
+        ],
+        feedback: "18 + 25 + 12 + 25 = 80. Gruparea 25 + 25 și 18 + 12 face calculul mai ușor.",
+      },
+    ],
   },
   {
     id: "logic", name: "Logică", role: "Strateg de puzzle", icon: "🧩", color: "#1787c9", soft: "#e4f5ff",
     tagline: "Testează reguli și găsește strategii.",
-    question: {
-      prompt: "Șirul este 3, 7, 15, 31... Care este următorul număr?",
-      choices: [
-        { label: "47", correct: false }, { label: "62", correct: false }, { label: "63", correct: true },
-      ],
-      feedback: "Da: fiecare număr se dublează, apoi se adaugă 1.",
-    },
+    questions: [
+      {
+        prompt: "Șirul este 3, 7, 15, 31... Care este următorul număr?",
+        choices: [
+          { label: "47", correct: false }, { label: "62", correct: false }, { label: "63", correct: true },
+        ],
+        feedback: "Fiecare număr se dublează, apoi se adaugă 1.",
+      },
+      {
+        prompt: "Toți membrii clubului au ecuson. Daria nu are ecuson. Ce putem concluziona din aceste două informații?",
+        choices: [
+          { label: "Daria nu este membră a clubului", correct: true },
+          { label: "Daria conduce clubul", correct: false },
+          { label: "Nu există membri în club", correct: false },
+        ],
+        feedback: "În logica premiselor: dacă fiecare membru are ecuson, cine nu are ecuson nu poate fi membru.",
+      },
+      {
+        prompt: "Ana, Bogdan și Cezar aleg pisică, câine și pește. Bogdan alege pisica, Cezar nu alege peștele. Ce alege Ana?",
+        choices: [
+          { label: "Pisica", correct: false }, { label: "Câinele", correct: false }, { label: "Peștele", correct: true },
+        ],
+        feedback: "Pisica este deja la Bogdan; Cezar trebuie să aibă câinele, deci Anei îi rămâne peștele.",
+      },
+      {
+        prompt: "Ai 9 bile, iar una este mai grea. Care este cea mai bună primă mișcare cu o balanță?",
+        choices: [
+          { label: "Cântărești 3 bile contra altor 3", correct: true },
+          { label: "Cântărești 1 bilă contra unei grupe de 8", correct: false },
+          { label: "Cântărești toate cele 9 odată", correct: false },
+        ],
+        feedback: "Împărțirea în trei grupe egale reduce problema la doar trei bile după prima cântărire.",
+      },
+      {
+        prompt: "Într-un cod, ▲ înseamnă +2 și ● înseamnă ×3. Pornind de la 4, ce obții după ▲ apoi ●?",
+        choices: [
+          { label: "14", correct: false }, { label: "18", correct: true }, { label: "20", correct: false },
+        ],
+        feedback: "Aplicăm operațiile în ordine: 4 + 2 = 6, apoi 6 × 3 = 18.",
+      },
+    ],
   },
   {
     id: "science", name: "Știință", role: "Cercetător curios", icon: "🔬", color: "#08a978", soft: "#e2fbf2",
     tagline: "Întreabă, testează și urmează dovezile.",
-    question: {
-      prompt: "Vrei să testezi dacă lumina schimbă viteza de creștere a unei plante. Ce trebuie păstrat la fel?",
-      choices: [
-        { label: "Cantitatea de apă și tipul plantei", correct: true },
-        { label: "Numărul de frunze la final", correct: false },
-        { label: "Cantitatea de lumină", correct: false },
-      ],
-      feedback: "Perfect: schimbăm lumina, dar controlăm celelalte condiții importante.",
-    },
+    questions: [
+      {
+        prompt: "Vrei să testezi dacă lumina schimbă viteza de creștere a unei plante. Ce trebuie păstrat la fel?",
+        choices: [
+          { label: "Cantitatea de apă și tipul plantei", correct: true },
+          { label: "Numărul de frunze la final", correct: false },
+          { label: "Cantitatea de lumină", correct: false },
+        ],
+        feedback: "Schimbăm lumina, dar controlăm celelalte condiții importante.",
+      },
+      {
+        prompt: "Când apa lichidă devine vapori, ce se întâmplă cu materia?",
+        choices: [
+          { label: "Dispare complet", correct: false },
+          { label: "Rămâne materie, dar este răspândită în aer", correct: true },
+          { label: "Se transformă în lumină", correct: false },
+        ],
+        feedback: "Particulele de apă nu dispar; ele se deplasează în aer sub formă de vapori.",
+      },
+      {
+        prompt: "De ce se schimbă lungimea umbrei unui băț în timpul zilei?",
+        choices: [
+          { label: "Poziția aparentă a Soarelui se schimbă pe cer", correct: true },
+          { label: "Bățul crește și scade", correct: false },
+          { label: "Aerul împinge umbra", correct: false },
+        ],
+        feedback: "Rotația Pământului face ca Soarele să pară că se deplasează, schimbând unghiul luminii.",
+      },
+      {
+        prompt: "În lanțul iarbă → lăcustă → broască → barză, ce se întâmplă probabil cu broaștele dacă scad mult lăcustele?",
+        choices: [
+          { label: "Scad, pentru că au mai puțină hrană", correct: true },
+          { label: "Cresc imediat, pentru că au mai multă iarbă", correct: false },
+          { label: "Nu pot fi influențate deloc", correct: false },
+        ],
+        feedback: "Schimbarea unei verigi poate influența organismele care depind de ea pentru hrană.",
+      },
+      {
+        prompt: "Două plante primesc aceeași apă. Planta cu 8 ore de lumină crește 7 cm, cea cu 4 ore crește 4 cm. Care concluzie este corectă?",
+        choices: [
+          { label: "În acest test, mai multă lumină a fost asociată cu o creștere mai mare", correct: true },
+          { label: "Orice plantă din lume crește exact 7 cm la 8 ore de lumină", correct: false },
+          { label: "Apa nu influențează niciodată plantele", correct: false },
+        ],
+        feedback: "Datele susțin o concluzie limitată la test; nu o regulă universală.",
+      },
+    ],
   },
   {
     id: "world", name: "Lume & cultură", role: "Explorator global", icon: "🌍", color: "#e28b16", soft: "#fff3dc",
     tagline: "Leagă locuri, timpuri, oameni și idei.",
-    question: {
-      prompt: "Care ordine este corectă, de la cel mai vechi la cel mai recent?",
-      choices: [
-        { label: "Piramidele → Primul Război Mondial → internetul", correct: true },
-        { label: "Internetul → piramidele → Primul Război Mondial", correct: false },
-        { label: "Primul Război Mondial → internetul → piramidele", correct: false },
-      ],
-      feedback: "Corect. Cronologia ne ajută să vedem cauza, schimbarea și contextul.",
-    },
+    questions: [
+      {
+        prompt: "Care ordine este corectă, de la cel mai vechi la cel mai recent?",
+        choices: [
+          { label: "Piramidele → Primul Război Mondial → internetul", correct: true },
+          { label: "Internetul → piramidele → Primul Război Mondial", correct: false },
+          { label: "Primul Război Mondial → internetul → piramidele", correct: false },
+        ],
+        feedback: "Cronologia ne ajută să vedem cauza, schimbarea și contextul.",
+      },
+      {
+        prompt: "Pe ce continent se află Brazilia și ce ocean se află la estul ei?",
+        choices: [
+          { label: "America de Sud și Oceanul Atlantic", correct: true },
+          { label: "Africa și Oceanul Indian", correct: false },
+          { label: "Asia și Oceanul Pacific", correct: false },
+        ],
+        feedback: "Brazilia ocupă o mare parte din estul Americii de Sud, la Oceanul Atlantic.",
+      },
+      {
+        prompt: "De ce există fusuri orare diferite pe Pământ?",
+        choices: [
+          { label: "Pământul se rotește, iar locurile sunt luminate la ore diferite", correct: true },
+          { label: "Țările au anotimpuri diferite în fiecare zi", correct: false },
+          { label: "Ceasurile merg cu viteze diferite", correct: false },
+        ],
+        feedback: "Pe măsură ce Pământul se rotește, amiaza ajunge în momente diferite la longitudini diferite.",
+      },
+      {
+        prompt: "Care este rolul principal al unei constituții într-un stat democratic?",
+        choices: [
+          { label: "Stabilește regulile fundamentale, drepturile și limitele puterii", correct: true },
+          { label: "Alege câștigătorii concursurilor sportive", correct: false },
+          { label: "Înlocuiește toate legile și toate alegerile", correct: false },
+        ],
+        feedback: "Constituția organizează instituțiile și protejează principii și drepturi fundamentale.",
+      },
+      {
+        prompt: "Un istoric cercetează o scrisoare scrisă în 1918 și un manual publicat în 2020. Care este sursa primară?",
+        choices: [
+          { label: "Scrisoarea din 1918", correct: true },
+          { label: "Manualul din 2020", correct: false },
+          { label: "Ambele sunt automat surse primare", correct: false },
+        ],
+        feedback: "Scrisoarea este o mărturie creată în perioada studiată; manualul interpretează ulterior.",
+      },
+    ],
   },
   {
     id: "english", name: "Engleză", role: "Mesager internațional", icon: "💬", color: "#385bb9", soft: "#e8eeff",
     tagline: "Înțelege și comunică dincolo de granițe.",
-    question: {
-      prompt: "Completează: Yesterday I ___ to the park.",
-      choices: [
-        { label: "go", correct: false }, { label: "went", correct: true }, { label: "gone", correct: false },
-      ],
-      feedback: "That’s it! «Went» este forma de trecut a verbului «go».",
-    },
+    questions: [
+      {
+        prompt: "Completează: Yesterday I ___ to the park.",
+        choices: [
+          { label: "go", correct: false }, { label: "went", correct: true }, { label: "gone", correct: false },
+        ],
+        feedback: "«Went» este forma de trecut a verbului «go».",
+      },
+      {
+        prompt: "Read: «Leo missed the bus, so he walked to school.» Why did Leo walk?",
+        choices: [
+          { label: "Because he missed the bus", correct: true },
+          { label: "Because the school was closed", correct: false },
+          { label: "Because he lost his shoes", correct: false },
+        ],
+        feedback: "The word «so» connects the cause — missing the bus — to the result.",
+      },
+      {
+        prompt: "Choose the correct sentence.",
+        choices: [
+          { label: "She has two brothers.", correct: true },
+          { label: "She have two brothers.", correct: false },
+          { label: "She having two brothers.", correct: false },
+        ],
+        feedback: "With «she», the present form is «has».",
+      },
+      {
+        prompt: "Complete: The book is ___ the table.",
+        choices: [
+          { label: "on", correct: true }, { label: "at", correct: false }, { label: "from", correct: false },
+        ],
+        feedback: "We use «on» when something rests on a surface.",
+      },
+      {
+        prompt: "What does «I changed my mind» mean?",
+        choices: [
+          { label: "I decided to think or choose differently", correct: true },
+          { label: "I forgot my name", correct: false },
+          { label: "I changed my clothes", correct: false },
+        ],
+        feedback: "The expression means that a person revised an opinion or decision.",
+      },
+    ],
   },
   {
     id: "digital", name: "Digital & AI", role: "Navigator digital", icon: "🤖", color: "#9b4dcc", soft: "#f7eaff",
     tagline: "Folosește tehnologia atent și inteligent.",
-    question: {
-      prompt: "Un chatbot îți dă un fapt surprinzător. Care este primul pas bun?",
-      choices: [
-        { label: "Îl copiez, fiindcă AI nu greșește", correct: false },
-        { label: "Îl verific în două surse credibile", correct: true },
-        { label: "Îl trimit imediat tuturor", correct: false },
-      ],
-      feedback: "Corect: AI poate greși. Verificăm autorul, data și surse independente.",
-    },
+    questions: [
+      {
+        prompt: "Un chatbot îți dă un fapt surprinzător. Care este primul pas bun?",
+        choices: [
+          { label: "Îl copiez, fiindcă AI nu greșește", correct: false },
+          { label: "Îl verific în două surse credibile", correct: true },
+          { label: "Îl trimit imediat tuturor", correct: false },
+        ],
+        feedback: "AI poate greși. Verificăm autorul, data și surse independente.",
+      },
+      {
+        prompt: "Primești mesajul «Ai câștigat! Trimite parola în 5 minute». Ce faci?",
+        choices: [
+          { label: "Nu trimit parola, închid și cer ajutorul unui adult", correct: true },
+          { label: "Trimit parola repede, ca să nu pierd premiul", correct: false },
+          { label: "Trimit și parola unui prieten", correct: false },
+        ],
+        feedback: "Nimeni legitim nu trebuie să îți ceară parola. Presiunea de timp este și ea un semn de alarmă.",
+      },
+      {
+        prompt: "Ce informație NU este potrivită pentru un chatbot public?",
+        choices: [
+          { label: "Adresa casei și programul zilnic", correct: true },
+          { label: "O întrebare generală despre planete", correct: false },
+          { label: "Titlul unei cărți cunoscute", correct: false },
+        ],
+        feedback: "Adresa și programul pot identifica sau localiza o persoană și trebuie protejate.",
+      },
+      {
+        prompt: "Care cerere produce probabil un răspuns AI mai util?",
+        choices: [
+          { label: "Explică în 5 propoziții, pentru un copil de 10 ani, de ce plantele au nevoie de lumină", correct: true },
+          { label: "Spune chestii", correct: false },
+          { label: "Fă tot", correct: false },
+        ],
+        feedback: "O cerere bună precizează subiectul, publicul și forma răspunsului.",
+      },
+      {
+        prompt: "Vezi o fotografie uimitoare distribuită fără autor sau dată. Cum verifici dacă este reală?",
+        choices: [
+          { label: "Caut sursa originală și verific dacă publicații credibile confirmă contextul", correct: true },
+          { label: "Număr câte like-uri are", correct: false },
+          { label: "O cred dacă arată foarte clar", correct: false },
+        ],
+        feedback: "Popularitatea și aspectul nu dovedesc autenticitatea; sursa și contextul sunt esențiale.",
+      },
+    ],
   },
   {
     id: "creative", name: "Creativitate", role: "Inventator de soluții", icon: "💡", color: "#d65e12", soft: "#fff0e4",
     tagline: "Imaginează, testează și îmbunătățește.",
-    question: {
-      prompt: "Curtea școlii se încălzește vara. Care set conține idei cu adevărat diferite?",
-      choices: [
-        { label: "Un copac, doi copaci, trei copaci", correct: false },
-        { label: "Umbrire, suprafață deschisă la culoare, program în ore răcoroase", correct: true },
-        { label: "Un afiș mare, un afiș mic, un afiș verde", correct: false },
-      ],
-      feedback: "Da: ideile vin din categorii diferite, deci ai mai multe căi de testat.",
-    },
+    questions: [
+      {
+        prompt: "Curtea școlii se încălzește vara. Care set conține idei cu adevărat diferite?",
+        choices: [
+          { label: "Un copac, doi copaci, trei copaci", correct: false },
+          { label: "Umbrire, suprafață deschisă la culoare, program în ore răcoroase", correct: true },
+          { label: "Un afiș mare, un afiș mic, un afiș verde", correct: false },
+        ],
+        feedback: "Ideile din categorii diferite oferă mai multe căi reale de testat.",
+      },
+      {
+        prompt: "Cum îmbunătățești ideea vagă «plantăm un copac»?",
+        choices: [
+          { label: "Alegem locul după umbră, specia după climă și stabilim cine îl udă", correct: true },
+          { label: "Spunem aceeași idee mai tare", correct: false },
+          { label: "Eliminăm toate detaliile", correct: false },
+        ],
+        feedback: "O idee devine mai utilă când clarifică locul, criteriile și întreținerea.",
+      },
+      {
+        prompt: "Trebuie să construiești un pod din 20 de paie. Ce abordare este cea mai creativă și responsabilă?",
+        choices: [
+          { label: "Fac un model mic, îl testez, observ unde cedează și îl modific", correct: true },
+          { label: "Lipesc toate paiele la întâmplare și nu testez", correct: false },
+          { label: "Copiez fără să înțeleg un pod desenat de altcineva", correct: false },
+        ],
+        feedback: "Creativitatea include prototipare, învățare din test și îmbunătățire.",
+      },
+      {
+        prompt: "Biblioteca este puțin folosită. Care este cel mai bun test mic pentru ideea unui club de lectură?",
+        choices: [
+          { label: "Organizezi o întâlnire-pilot cu 6 elevi și ceri feedback", correct: true },
+          { label: "Renovezi toată biblioteca înainte să întrebi pe cineva", correct: false },
+          { label: "Presupui că ideea va funcționa", correct: false },
+        ],
+        feedback: "Un test mic oferă informații repede și limitează costul unei idei care trebuie ajustată.",
+      },
+      {
+        prompt: "Ai două idei pentru economisirea apei. Cum alegi între ele?",
+        choices: [
+          { label: "Stabilesc criterii: apă economisită, cost, siguranță și ușurință", correct: true },
+          { label: "Aleg mereu prima idee", correct: false },
+          { label: "O aleg pe cea cu numele cel mai lung", correct: false },
+        ],
+        feedback: "Criteriile ajută la compararea ideilor după utilitate, nu doar după preferință.",
+      },
+    ],
   },
 ];
 
@@ -140,6 +430,8 @@ export default function Home() {
   const [active, setActive] = useState<Domain | null>(null);
   const [selected, setSelected] = useState<number | null>(null);
   const [answered, setAnswered] = useState(false);
+  const [questionIndex, setQuestionIndex] = useState(0);
+  const [missionAnswers, setMissionAnswers] = useState<boolean[]>([]);
   const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
@@ -165,20 +457,25 @@ export default function Home() {
   const average = latestScores.size
     ? Math.round([...latestScores.values()].reduce((a, b) => a + b, 0) / latestScores.size)
     : 0;
+  const currentQuestion = active ? active.questions[questionIndex] : null;
 
   function beginMission(domain: Domain) {
-    setActive(domain); setSelected(null); setAnswered(false);
+    setActive(domain);
+    setSelected(null);
+    setAnswered(false);
+    setQuestionIndex(0);
+    setMissionAnswers([]);
   }
 
   function checkAnswer() {
-    if (selected === null || !active) return;
+    if (selected === null || !currentQuestion || answered) return;
+    setMissionAnswers((old) => [...old, currentQuestion.choices[selected].correct]);
     setAnswered(true);
   }
 
   function finishMission() {
-    if (!active || selected === null) return;
-    const correct = active.question.choices[selected].correct;
-    const score = correct ? 88 : 58;
+    if (!active || missionAnswers.length !== active.questions.length) return;
+    const score = Math.round((missionAnswers.filter(Boolean).length / active.questions.length) * 100);
     setProgress((old) => ({
       xp: old.xp + 20,
       completed: old.completed.includes(active.id) ? old.completed : [...old.completed, active.id],
@@ -186,6 +483,17 @@ export default function Home() {
       baselineDate: old.baselineDate ?? new Date().toISOString().slice(0, 10),
     }));
     setActive(null); setView("progress");
+  }
+
+  function advanceMission() {
+    if (!active || !answered) return;
+    if (questionIndex === active.questions.length - 1) {
+      finishMission();
+      return;
+    }
+    setQuestionIndex((old) => old + 1);
+    setSelected(null);
+    setAnswered(false);
   }
 
   function resetDemo() {
@@ -258,7 +566,7 @@ export default function Home() {
             {domains.map((d, index) => <article className="mission-row" key={d.id} style={{"--accent":d.color,"--soft":d.soft} as React.CSSProperties}>
               <span className="mission-number">{String(index + 1).padStart(2,"0")}</span><span className="domain-icon">{d.icon}</span>
               <div><small>{d.role}</small><h3>{d.name}</h3><p>{d.tagline}</p></div>
-              <span className="mission-meta">8 min<br/><b>+20 XP</b></span>
+              <span className="mission-meta">5 întrebări<br/><b>+20 XP</b></span>
               <button onClick={() => beginMission(d)}>{progress.completed.includes(d.id) ? "Reia" : "Începe"}</button>
             </article>)}
           </div>
@@ -307,18 +615,18 @@ export default function Home() {
 
       <footer><span>Nor Quest · făcut pentru progres real</span><button onClick={() => setView("parent")}>Zona părintelui 🔒</button></footer>
 
-      {active && (
+      {active && currentQuestion && (
         <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="mission-title">
           <section className="mission-modal" style={{"--accent":active.color,"--soft":active.soft} as React.CSSProperties}>
             <button className="close" onClick={() => setActive(null)} aria-label="Închide">×</button>
             <div className="mission-top"><span className="domain-icon">{active.icon}</span><div><small>MISIUNE RAPIDĂ · {active.role}</small><h2 id="mission-title">{active.name}</h2></div><span className="xp-pill">+20 XP</span></div>
-            <div className="mini-progress"><i/><span>1 din 1</span></div>
-            <h3 className="question">{active.question.prompt}</h3>
+            <div className="mini-progress"><i style={{width:`${((questionIndex + 1) / active.questions.length) * 100}%`}}/><span>{questionIndex + 1} din {active.questions.length}</span></div>
+            <h3 className="question">{currentQuestion.prompt}</h3>
             <div className="choices">
-              {active.question.choices.map((choice, i) => <button key={choice.label} disabled={answered} className={`${selected===i ? "selected" : ""} ${answered ? (choice.correct ? "correct" : selected===i ? "wrong" : "") : ""}`} onClick={() => setSelected(i)}><span>{String.fromCharCode(65+i)}</span>{choice.label}</button>)}
+              {currentQuestion.choices.map((choice, i) => <button key={choice.label} disabled={answered} className={`${selected===i ? "selected" : ""} ${answered ? (choice.correct ? "correct" : selected===i ? "wrong" : "") : ""}`} onClick={() => setSelected(i)}><span>{String.fromCharCode(65+i)}</span>{choice.label}</button>)}
             </div>
-            {answered ? <div className={`feedback ${active.question.choices[selected!].correct ? "good" : "try"}`}><b>{active.question.choices[selected!].correct ? "Excelent raționat!" : "Bună încercare — iată indiciul."}</b><p>{active.question.feedback}</p></div> : <div className="thinking-tip">💭 Poți explica în minte de ce ai ales răspunsul?</div>}
-            <button className="primary modal-action" disabled={selected===null} onClick={answered ? finishMission : checkAnswer}>{answered ? "Încheie misiunea" : "Verifică răspunsul"}</button>
+            {answered ? <div className={`feedback ${currentQuestion.choices[selected!].correct ? "good" : "try"}`}><b>{currentQuestion.choices[selected!].correct ? "Excelent raționat!" : "Bună încercare — iată explicația."}</b><p>{currentQuestion.feedback}</p></div> : <div className="thinking-tip">💭 Poți explica în minte de ce ai ales răspunsul?</div>}
+            <button className="primary modal-action" disabled={selected===null} onClick={answered ? advanceMission : checkAnswer}>{answered ? (questionIndex === active.questions.length - 1 ? "Vezi rezultatul" : "Următoarea întrebare") : "Verifică răspunsul"}</button>
             <small className="reward-rule">Primești XP pentru că termini misiunea, indiferent de răspuns.</small>
           </section>
         </div>
