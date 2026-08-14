@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 
 type View = "home" | "missions" | "progress" | "parent";
-type DomainId = "reading" | "math" | "logic" | "science" | "world" | "english" | "digital" | "creative";
+type DomainId = "reading" | "math" | "logic" | "science" | "world" | "geography" | "english" | "digital" | "finance" | "practical" | "social" | "cycling" | "creative";
 type Choice = { label: string; correct: boolean };
 type Question = { prompt: string; choices: Choice[]; feedback: string };
 type Domain = {
@@ -13,6 +13,7 @@ type Domain = {
   icon: string;
   color: string;
   soft: string;
+  group: "Fundații academice" | "Gândire & creație" | "Lume & cetățenie" | "Viață & autonomie";
   tagline: string;
   questions: Question[];
 };
@@ -22,6 +23,7 @@ type ProgressState = { xp: number; completed: DomainId[]; attempts: Attempt[]; b
 const domains: Domain[] = [
   {
     id: "reading", name: "Lectură", role: "Detectiv de sens", icon: "📚", color: "#7057ef", soft: "#eeeaff",
+    group: "Fundații academice",
     tagline: "Găsește indicii, idei și perspective.",
     questions: [
       {
@@ -72,7 +74,212 @@ const domains: Domain[] = [
     ],
   },
   {
+    id: "finance", name: "Educație financiară", role: "Administrator de resurse", icon: "💰", color: "#2f9b60", soft: "#e5f8ed",
+    group: "Viață & autonomie",
+    tagline: "Planifică, economisește și ia decizii bune despre bani.",
+    questions: [
+      {
+        prompt: "Care dintre următoarele este mai degrabă o nevoie decât o dorință?",
+        choices: [
+          { label: "Mâncare pentru o masă sănătoasă", correct: true },
+          { label: "Un al treilea skin într-un joc", correct: false },
+          { label: "O jucărie cumpărată doar fiindcă este la modă", correct: false },
+        ],
+        feedback: "Nevoile susțin viața și funcționarea de zi cu zi; dorințele pot fi plăcute, dar pot aștepta.",
+      },
+      {
+        prompt: "Primești 50 lei. Pui 10 lei deoparte și cumperi o carte de 32 lei. Câți bani îți rămân pentru alte cheltuieli?",
+        choices: [
+          { label: "8 lei", correct: true }, { label: "18 lei", correct: false }, { label: "28 lei", correct: false },
+        ],
+        feedback: "După economisire rămân 40 lei, iar 40 − 32 = 8 lei.",
+      },
+      {
+        prompt: "Vrei să strângi 120 lei și economisești 20 lei pe săptămână. În câte săptămâni ajungi la țintă?",
+        choices: [
+          { label: "6 săptămâni", correct: true }, { label: "5 săptămâni", correct: false }, { label: "12 săptămâni", correct: false },
+        ],
+        feedback: "120 ÷ 20 = 6. O țintă devine mai ușoară când o împărțim în pași regulați.",
+      },
+      {
+        prompt: "Dacă alegi să cumperi acum un joc, nu mai ai bani pentru excursie. Ce descrie această situație?",
+        choices: [
+          { label: "Orice alegere are un cost de oportunitate: renunți la altceva", correct: true },
+          { label: "Banii se dublează după cumpărături", correct: false },
+          { label: "Prețurile nu contează dacă îți place ceva", correct: false },
+        ],
+        feedback: "Costul de oportunitate este cea mai bună alternativă la care renunți când alegi ceva.",
+      },
+      {
+        prompt: "Un joc îți cere PIN-ul cardului unui adult ca să primești monede gratuite. Ce faci?",
+        choices: [
+          { label: "Nu introduc și nu trimit datele; închid și anunț adultul", correct: true },
+          { label: "Îl trimit unui prieten ca să încerce el", correct: false },
+          { label: "Îl introduc dacă oferta expiră repede", correct: false },
+        ],
+        feedback: "PIN-ul și datele cardului sunt secrete. Presiunea și promisiunea de gratuitate sunt semne de alarmă.",
+      },
+    ],
+  },
+  {
+    id: "practical", name: "Chestii practice", role: "Meșter & explorator", icon: "🧰", color: "#b66a2c", soft: "#fff0e3",
+    group: "Viață & autonomie",
+    tagline: "Înțelege lucrurile, folosește unelte și reacționează sigur.",
+    questions: [
+      {
+        prompt: "Simți un miros puternic de gaz în casă. Care este reacția sigură?",
+        choices: [
+          { label: "Nu aprind nimic și nu acționez întrerupătoare; ies și anunț imediat un adult", correct: true },
+          { label: "Aprind lumina ca să caut sursa", correct: false },
+          { label: "Aprind un chibrit ca să verific", correct: false },
+        ],
+        feedback: "O scânteie poate aprinde gazul. Prioritatea este ieșirea în siguranță și chemarea unui adult sau a serviciilor de urgență.",
+      },
+      {
+        prompt: "Un cablu electric este ud și pare deteriorat. Ce faci?",
+        choices: [
+          { label: "Nu îl ating, țin oamenii la distanță și chem un adult", correct: true },
+          { label: "Îl ridic repede cu mâna", correct: false },
+          { label: "Îl acopăr cu un prosop ud", correct: false },
+        ],
+        feedback: "Apa și electricitatea sunt o combinație periculoasă. Un copil nu trebuie să încerce reparația.",
+      },
+      {
+        prompt: "O țeavă de sub chiuvetă începe să piardă apă. Care este primul plan bun?",
+        choices: [
+          { label: "Închid robinetul dacă este sigur și știu cum, protejez zona și chem un adult", correct: true },
+          { label: "Ignor apa până dispare", correct: false },
+          { label: "Ating prizele din apropiere ca să văd dacă funcționează", correct: false },
+        ],
+        feedback: "Oprirea sursei, evitarea electricității și chemarea unui adult limitează paguba fără risc inutil.",
+      },
+      {
+        prompt: "Trebuie să strângi un șurub la un proiect făcut împreună cu un adult. Ce alegi?",
+        choices: [
+          { label: "Șurubelnița potrivită capului șurubului și lucrez lent, cu piesa stabilă", correct: true },
+          { label: "Un cuțit, fiindcă încape aproximativ", correct: false },
+          { label: "Cea mai mare unealtă, indiferent de șurub", correct: false },
+        ],
+        feedback: "Unealta potrivită oferă control, protejează piesa și reduce riscul de accidentare.",
+      },
+      {
+        prompt: "Te-ai separat de familie într-un loc aglomerat. Ce faci?",
+        choices: [
+          { label: "Rămân într-un loc sigur și vizibil și cer ajutor unui polițist, agent de pază sau angajat", correct: true },
+          { label: "Plec singur cât mai departe să îi caut", correct: false },
+          { label: "Merg cu primul necunoscut care spune că mă ajută", correct: false },
+        ],
+        feedback: "Un punct sigur, personalul identificabil și datele de contact memorate ajută familia să te găsească.",
+      },
+    ],
+  },
+  {
+    id: "social", name: "Social skills", role: "Comunicator atent", icon: "🤝", color: "#db587a", soft: "#ffeaf0",
+    group: "Viață & autonomie",
+    tagline: "Comunică limpede, respectă limite și repară neînțelegeri.",
+    questions: [
+      {
+        prompt: "Intri într-o încăpere unde sunt câțiva adulți și copii pe care îi cunoști. Care este începutul politicos?",
+        choices: [
+          { label: "Salut clar și privesc persoanele cărora mă adresez", correct: true },
+          { label: "Îi întrerup imediat ca să povestesc ceva", correct: false },
+          { label: "Mă prefac că nu există nimeni", correct: false },
+        ],
+        feedback: "Un salut simplu arată că ai observat și respecți oamenii din jur.",
+      },
+      {
+        prompt: "Un prieten nu este de acord cu tine. Care răspuns păstrează conversația utilă?",
+        choices: [
+          { label: "«Eu văd altfel pentru că... Tu ce dovadă ai?»", correct: true },
+          { label: "«Ești prost dacă nu crezi ca mine.»", correct: false },
+          { label: "Îl întrerup de fiecare dată", correct: false },
+        ],
+        feedback: "Poți critica ideea fără să ataci persoana și poți cere explicații cu respect.",
+      },
+      {
+        prompt: "Ai lovit din greșeală proiectul unui coleg și l-ai stricat. Ce înseamnă o scuză bună?",
+        choices: [
+          { label: "Recunosc ce am făcut, spun că îmi pare rău și întreb cum pot repara", correct: true },
+          { label: "Spun «scuze dacă te-ai supărat» și plec", correct: false },
+          { label: "Dau vina pe coleg pentru că proiectul era acolo", correct: false },
+        ],
+        feedback: "O scuză reală include responsabilitate, empatie și o încercare de reparare.",
+      },
+      {
+        prompt: "Cineva spune că nu vrea să fie fotografiat. Ce faci?",
+        choices: [
+          { label: "Respect refuzul și nu public nicio imagine cu persoana", correct: true },
+          { label: "Fac poza pe ascuns", correct: false },
+          { label: "Public poza doar într-un grup mare", correct: false },
+        ],
+        feedback: "Limitele și consimțământul contează și în fotografii, glume și interacțiuni online.",
+      },
+      {
+        prompt: "La masă sau într-un spațiu public, ce regulă arată considerație pentru ceilalți?",
+        choices: [
+          { label: "Vorbesc la un volum potrivit, aștept rândul și las locul curat", correct: true },
+          { label: "Pun sunetul telefonului la maximum", correct: false },
+          { label: "Las gunoiul pentru următoarea persoană", correct: false },
+        ],
+        feedback: "Buna purtare înseamnă să observi efectul propriului comportament asupra spațiului comun.",
+      },
+    ],
+  },
+  {
+    id: "cycling", name: "Reguli pentru bicicliști", role: "Biciclist responsabil", icon: "🚲", color: "#3977c5", soft: "#e8f1ff",
+    group: "Viață & autonomie",
+    tagline: "Învață acum pentru piste sigure și pentru drumurile de mai târziu.",
+    questions: [
+      {
+        prompt: "Nor are 10 ani. Unde poate conduce legal bicicleta în România?",
+        choices: [
+          { label: "Pe drumuri special amenajate și semnalizate; nu pe drumurile publice obișnuite", correct: true },
+          { label: "Pe orice stradă dacă este cu prietenii", correct: false },
+          { label: "Pe carosabil dacă poartă cască", correct: false },
+        ],
+        feedback: "În România, conducerea bicicletei pe drumurile publice este permisă de la 14 ani. Sub 14 ani sunt permise doar drumurile special amenajate și semnalizate.",
+      },
+      {
+        prompt: "Ajungi cu bicicleta la o trecere pentru pietoni fără traversare specială pentru biciclete. Cum traversezi?",
+        choices: [
+          { label: "Cobor și merg pe lângă bicicletă, după ce mă asigur", correct: true },
+          { label: "Accelerez ca să traversez repede", correct: false },
+          { label: "Trec în zig-zag printre pietoni", correct: false },
+        ],
+        feedback: "Pe trecerea pentru pietoni, biciclistul devine pieton: coboară și conduce bicicleta pe lângă el.",
+      },
+      {
+        prompt: "Ce verifici înainte de o ieșire pe o pistă permisă?",
+        choices: [
+          { label: "Frânele, direcția, anvelopele, soneria, luminile/reflectoarele și casca", correct: true },
+          { label: "Doar culoarea bicicletei", correct: false },
+          { label: "Doar dacă telefonul este încărcat", correct: false },
+        ],
+        feedback: "O bicicletă sigură are frâne și direcție funcționale, avertizare sonoră și elemente de vizibilitate; casca trebuie potrivită corect.",
+      },
+      {
+        prompt: "Cum merge un grup de bicicliști într-un spațiu unde circulația este permisă și există și alți participanți?",
+        choices: [
+          { label: "În șir, cu distanță, viteză controlată și fără căști audio care blochează sunetele", correct: true },
+          { label: "În paralel, ocupând tot traseul", correct: false },
+          { label: "Cât mai aproape unul de altul, făcând concurs", correct: false },
+        ],
+        feedback: "Spațiul, vizibilitatea și comunicarea reduc riscul de coliziune și protejează pietonii.",
+      },
+      {
+        prompt: "Prietenii vor să iasă de pe pistă și să continue pe o stradă cu mașini. Nor are 10 ani. Ce face?",
+        choices: [
+          { label: "Nu îi urmează pe carosabil; se oprește într-un loc sigur și contactează părintele", correct: true },
+          { label: "Îi urmează ca să nu pară fricos", correct: false },
+          { label: "Merge pe contrasens ca să vadă mașinile", correct: false },
+        ],
+        feedback: "Siguranța și legea sunt mai importante decât presiunea grupului. Un plan de traseu stabilit cu părintele trebuie respectat.",
+      },
+    ],
+  },
+  {
     id: "math", name: "Matematică", role: "Arhitect de numere", icon: "➗", color: "#f05d78", soft: "#ffe9ee",
+    group: "Fundații academice",
     tagline: "Modelează lumea cu numere și forme.",
     questions: [
       {
@@ -114,6 +321,7 @@ const domains: Domain[] = [
   },
   {
     id: "logic", name: "Logică", role: "Strateg de puzzle", icon: "🧩", color: "#1787c9", soft: "#e4f5ff",
+    group: "Gândire & creație",
     tagline: "Testează reguli și găsește strategii.",
     questions: [
       {
@@ -159,6 +367,7 @@ const domains: Domain[] = [
   },
   {
     id: "science", name: "Știință", role: "Cercetător curios", icon: "🔬", color: "#08a978", soft: "#e2fbf2",
+    group: "Fundații academice",
     tagline: "Întreabă, testează și urmează dovezile.",
     questions: [
       {
@@ -209,8 +418,9 @@ const domains: Domain[] = [
     ],
   },
   {
-    id: "world", name: "Lume & cultură", role: "Explorator global", icon: "🌍", color: "#e28b16", soft: "#fff3dc",
-    tagline: "Leagă locuri, timpuri, oameni și idei.",
+    id: "world", name: "Lume & cultură", role: "Istoric & cetățean", icon: "🏛️", color: "#e28b16", soft: "#fff3dc",
+    group: "Lume & cetățenie",
+    tagline: "Înțelege istoria, instituțiile și viața democratică.",
     questions: [
       {
         prompt: "Care ordine este corectă, de la cel mai vechi la cel mai recent?",
@@ -222,22 +432,22 @@ const domains: Domain[] = [
         feedback: "Cronologia ne ajută să vedem cauza, schimbarea și contextul.",
       },
       {
-        prompt: "Pe ce continent se află Brazilia și ce ocean se află la estul ei?",
+        prompt: "De ce este împărțită puterea între Parlament, Guvern și instanțe într-o democrație?",
         choices: [
-          { label: "America de Sud și Oceanul Atlantic", correct: true },
-          { label: "Africa și Oceanul Indian", correct: false },
-          { label: "Asia și Oceanul Pacific", correct: false },
+          { label: "Pentru ca instituțiile să se controleze reciproc și să limiteze abuzul", correct: true },
+          { label: "Pentru ca nimeni să nu fie răspunzător pentru decizii", correct: false },
+          { label: "Pentru ca legile să fie secrete", correct: false },
         ],
-        feedback: "Brazilia ocupă o mare parte din estul Americii de Sud, la Oceanul Atlantic.",
+        feedback: "Separarea puterilor reduce riscul ca o singură persoană sau instituție să controleze totul.",
       },
       {
-        prompt: "De ce există fusuri orare diferite pe Pământ?",
+        prompt: "Înainte de a alege un reprezentant al clasei, care este metoda cea mai responsabilă?",
         choices: [
-          { label: "Pământul se rotește, iar locurile sunt luminate la ore diferite", correct: true },
-          { label: "Țările au anotimpuri diferite în fiecare zi", correct: false },
-          { label: "Ceasurile merg cu viteze diferite", correct: false },
+          { label: "Compari propunerile și comportamentul candidaților, apoi alegi singur", correct: true },
+          { label: "Votezi ce spune ultimul mesaj primit", correct: false },
+          { label: "Alegi doar după cine promite cele mai multe premii", correct: false },
         ],
-        feedback: "Pe măsură ce Pământul se rotește, amiaza ajunge în momente diferite la longitudini diferite.",
+        feedback: "O alegere responsabilă se bazează pe informații, criterii și gândire proprie.",
       },
       {
         prompt: "Care este rolul principal al unei constituții într-un stat democratic?",
@@ -260,7 +470,58 @@ const domains: Domain[] = [
     ],
   },
   {
+    id: "geography", name: "Geografie & călătorii", role: "Navigator al lumii", icon: "🧭", color: "#0f9f9a", soft: "#e4f9f8",
+    group: "Lume & cetățenie",
+    tagline: "Citește hărți, planifică trasee și descoperă locuri.",
+    questions: [
+      {
+        prompt: "Pe ce continent se află Brazilia și ce ocean se află la estul ei?",
+        choices: [
+          { label: "America de Sud și Oceanul Atlantic", correct: true },
+          { label: "Africa și Oceanul Indian", correct: false },
+          { label: "Asia și Oceanul Pacific", correct: false },
+        ],
+        feedback: "Brazilia ocupă o mare parte din estul Americii de Sud, la Oceanul Atlantic.",
+      },
+      {
+        prompt: "De ce există fusuri orare diferite pe Pământ?",
+        choices: [
+          { label: "Pământul se rotește, iar locurile sunt luminate la ore diferite", correct: true },
+          { label: "Țările au anotimpuri diferite în fiecare zi", correct: false },
+          { label: "Ceasurile merg cu viteze diferite", correct: false },
+        ],
+        feedback: "Pe măsură ce Pământul se rotește, amiaza ajunge în momente diferite la longitudini diferite.",
+      },
+      {
+        prompt: "Pe o hartă obișnuită, partea de sus indică nordul. Orașul B este în dreapta orașului A. În ce direcție este B?",
+        choices: [
+          { label: "Est", correct: true }, { label: "Vest", correct: false }, { label: "Sud", correct: false },
+        ],
+        feedback: "Pe harta orientată cu nordul în sus, dreapta corespunde estului.",
+      },
+      {
+        prompt: "Pleci într-o excursie la munte. Care este cea mai bună pregătire înainte de drum?",
+        choices: [
+          { label: "Verific traseul, vremea, durata și echipamentul și spun unui adult planul", correct: true },
+          { label: "Plec fără traseu pentru că telefonul rezolvă orice", correct: false },
+          { label: "Iau doar lucruri grele, indiferent dacă sunt utile", correct: false },
+        ],
+        feedback: "Planul, vremea, echipamentul și comunicarea reduc riscurile unei călătorii.",
+      },
+      {
+        prompt: "Când vizitezi o țară cu obiceiuri diferite, ce comportament este potrivit?",
+        choices: [
+          { label: "Întreb politicos, observ regulile locale și evit să judec în grabă", correct: true },
+          { label: "Râd de lucrurile pe care nu le cunosc", correct: false },
+          { label: "Presupun că peste tot regulile sunt identice cu cele de acasă", correct: false },
+        ],
+        feedback: "Călătoria bună include curiozitate, respect și adaptare la contextul local.",
+      },
+    ],
+  },
+  {
     id: "english", name: "Engleză", role: "Mesager internațional", icon: "💬", color: "#385bb9", soft: "#e8eeff",
+    group: "Fundații academice",
     tagline: "Înțelege și comunică dincolo de granițe.",
     questions: [
       {
@@ -308,6 +569,7 @@ const domains: Domain[] = [
   },
   {
     id: "digital", name: "Digital & AI", role: "Navigator digital", icon: "🤖", color: "#9b4dcc", soft: "#f7eaff",
+    group: "Gândire & creație",
     tagline: "Folosește tehnologia atent și inteligent.",
     questions: [
       {
@@ -359,6 +621,7 @@ const domains: Domain[] = [
   },
   {
     id: "creative", name: "Creativitate", role: "Inventator de soluții", icon: "💡", color: "#d65e12", soft: "#fff0e4",
+    group: "Gândire & creație",
     tagline: "Imaginează, testează și îmbunătățește.",
     questions: [
       {
@@ -408,6 +671,13 @@ const domains: Domain[] = [
       },
     ],
   },
+];
+
+const domainGroups: Domain["group"][] = [
+  "Fundații academice",
+  "Gândire & creație",
+  "Lume & cetățenie",
+  "Viață & autonomie",
 ];
 
 const defaultProgress: ProgressState = { xp: 120, completed: ["reading", "science"], attempts: [
@@ -531,22 +801,27 @@ export default function Home() {
             </div>
             <div className="hero-world" aria-label="Planetă stilizată cu traseul misiunilor">
               <div className="orbit orbit-one"/><div className="orbit orbit-two"/>
-              <div className="planet"><span>🚀</span><b>{explored}/8</b><small>zone explorate</small></div>
+              <div className="planet"><span>🚀</span><b>{explored}/{domains.length}</b><small>zone explorate</small></div>
               <span className="satellite s1">★</span><span className="satellite s2">✦</span><span className="satellite s3">●</span>
             </div>
           </section>
 
           <section className="content-section">
-            <div className="section-heading"><div><span className="eyebrow">HARTA TA</span><h2>Explorează cele 8 lumi</h2></div><button className="text-button" onClick={() => setView("missions")}>Vezi toate misiunile →</button></div>
-            <div className="domain-grid">
-              {domains.map((domain) => {
-                const score = latestScores.get(domain.id);
-                return <button key={domain.id} className="domain-card" style={{"--accent":domain.color,"--soft":domain.soft} as React.CSSProperties} onClick={() => beginMission(domain)}>
-                  <span className="domain-icon">{domain.icon}</span>
-                  <span className="domain-copy"><small>{domain.role}</small><strong>{domain.name}</strong><span>{domain.tagline}</span></span>
-                  <span className="domain-status">{score !== undefined ? `${score}%` : "NOU"}</span>
-                </button>;
-              })}
+            <div className="section-heading"><div><span className="eyebrow">HARTA TA</span><h2>Explorează cele {domains.length} lumi</h2></div><button className="text-button" onClick={() => setView("missions")}>Vezi toate misiunile →</button></div>
+            <div className="domain-groups">
+              {domainGroups.map((group) => <section className="domain-group" key={group}>
+                <h3 className="domain-group-title">{group}<span>{domains.filter((d) => d.group === group).length} profiluri</span></h3>
+                <div className="domain-grid">
+                  {domains.filter((d) => d.group === group).map((domain) => {
+                    const score = latestScores.get(domain.id);
+                    return <button key={domain.id} className="domain-card" style={{"--accent":domain.color,"--soft":domain.soft} as React.CSSProperties} onClick={() => beginMission(domain)}>
+                      <span className="domain-icon">{domain.icon}</span>
+                      <span className="domain-copy"><small>{domain.role}</small><strong>{domain.name}</strong><span>{domain.tagline}</span></span>
+                      <span className="domain-status">{score !== undefined ? `${score}%` : "NOU"}</span>
+                    </button>;
+                  })}
+                </div>
+              </section>)}
             </div>
           </section>
 
@@ -562,13 +837,18 @@ export default function Home() {
           <span className="eyebrow">ALEGE-ȚI AVENTURA</span>
           <h1>Misiuni scurte, puteri reale.</h1>
           <p className="lead">Încheie câte una sau două misiuni pe săptămână. XP-ul vine din încercare și reflecție, nu doar din răspunsuri perfecte.</p>
-          <div className="mission-list">
-            {domains.map((d, index) => <article className="mission-row" key={d.id} style={{"--accent":d.color,"--soft":d.soft} as React.CSSProperties}>
-              <span className="mission-number">{String(index + 1).padStart(2,"0")}</span><span className="domain-icon">{d.icon}</span>
-              <div><small>{d.role}</small><h3>{d.name}</h3><p>{d.tagline}</p></div>
-              <span className="mission-meta">5 întrebări<br/><b>+20 XP</b></span>
-              <button onClick={() => beginMission(d)}>{progress.completed.includes(d.id) ? "Reia" : "Începe"}</button>
-            </article>)}
+          <div className="mission-groups">
+            {domainGroups.map((group) => <section className="mission-group" key={group}>
+              <h2>{group}</h2>
+              <div className="mission-list">
+                {domains.filter((d) => d.group === group).map((d) => <article className="mission-row" key={d.id} style={{"--accent":d.color,"--soft":d.soft} as React.CSSProperties}>
+                  <span className="mission-number">{String(domains.indexOf(d) + 1).padStart(2,"0")}</span><span className="domain-icon">{d.icon}</span>
+                  <div><small>{d.role}</small><h3>{d.name}</h3><p>{d.tagline}</p></div>
+                  <span className="mission-meta">5 întrebări<br/><b>+20 XP</b></span>
+                  <button onClick={() => beginMission(d)}>{progress.completed.includes(d.id) ? "Reia" : "Începe"}</button>
+                </article>)}
+              </div>
+            </section>)}
           </div>
         </section>
       )}
@@ -578,7 +858,7 @@ export default function Home() {
           <span className="eyebrow">PROFILUL TĂU</span><h1>Nu un scor. O constelație.</h1>
           <p className="lead">Fiecare abilitate crește în ritmul ei. Căutăm direcția următorului pas, nu perfecțiunea.</p>
           <div className="progress-summary">
-            <div><small>LUMI EXPLORATE</small><b>{explored}<span>/8</span></b></div>
+            <div><small>LUMI EXPLORATE</small><b>{explored}<span>/{domains.length}</span></b></div>
             <div><small>XP CÂȘTIGAT</small><b>{progress.xp}</b></div>
             <div><small>MEDIE ORIENTATIVĂ</small><b>{average || "—"}<span>{average ? "%" : ""}</span></b></div>
             <div><small>URMĂTORUL PAS</small><strong>{nextDomain.name}</strong></div>
@@ -599,7 +879,7 @@ export default function Home() {
           <p className="lead">Acest profil este criterial și orientativ. Nu reprezintă IQ, diagnostic sau percentilă internațională.</p>
           <div className="parent-grid">
             <article className="parent-card highlight"><small>PRIORITATE RECOMANDATĂ</small><h2>{nextDomain.name}</h2><p>{nextDomain.tagline} Lucrați 12 săptămâni cu două activități scurte și un proiect autentic pe săptămână.</p><button onClick={() => beginMission(nextDomain)}>Vezi misiunea-model</button></article>
-            <article className="parent-card"><small>RITM BLÂND</small><h2>1 + 1, nu 8 deodată</h2><p>O zonă principală, una secundară ușoară. Reevaluare cu o formă echivalentă după 12 săptămâni.</p></article>
+            <article className="parent-card"><small>RITM BLÂND</small><h2>1 + 1, nu toate odată</h2><p>O zonă principală, una secundară ușoară. Reevaluare cu o formă echivalentă după 12 săptămâni.</p></article>
             <article className="parent-card"><small>URMĂTOAREA EVALUARE</small><h2>{progress.baselineDate ? "în 12 săptămâni" : "după prima rundă"}</h2><p>Mini-verificări la 4 săptămâni; fără repetarea acelorași itemi, fără cronometru ca obiectiv.</p></article>
           </div>
           <h2 className="subheading">Cum citim profilul</h2>
@@ -621,6 +901,7 @@ export default function Home() {
             <button className="close" onClick={() => setActive(null)} aria-label="Închide">×</button>
             <div className="mission-top"><span className="domain-icon">{active.icon}</span><div><small>MISIUNE RAPIDĂ · {active.role}</small><h2 id="mission-title">{active.name}</h2></div><span className="xp-pill">+20 XP</span></div>
             <div className="mini-progress"><i style={{width:`${((questionIndex + 1) / active.questions.length) * 100}%`}}/><span>{questionIndex + 1} din {active.questions.length}</span></div>
+            {active.id === "cycling" && <div className="legal-note"><b>Regula zero pentru Nor:</b> la 10 ani nu poate circula cu bicicleta pe drumurile publice obișnuite. Poate exersa numai pe drumuri special amenajate și semnalizate, cu traseul aprobat de părinte.</div>}
             <h3 className="question">{currentQuestion.prompt}</h3>
             <div className="choices">
               {currentQuestion.choices.map((choice, i) => <button key={choice.label} disabled={answered} className={`${selected===i ? "selected" : ""} ${answered ? (choice.correct ? "correct" : selected===i ? "wrong" : "") : ""}`} onClick={() => setSelected(i)}><span>{String.fromCharCode(65+i)}</span>{choice.label}</button>)}
