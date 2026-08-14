@@ -1108,13 +1108,13 @@ export default function Home() {
                   {domains.filter((d) => d.group === group).map((domain) => {
                     const score = latestScores.get(domain.id);
                     const draft = drafts[domain.id];
-                    const isCompleted = progress.completed.includes(domain.id);
-                    return <button key={domain.id} className={`domain-card ${isCompleted ? "completed" : ""}`} style={{"--accent":domain.color,"--soft":domain.soft} as React.CSSProperties} onClick={() => beginMission(domain)} aria-label={`${domain.name}: ${isCompleted ? `finalizat cu ${score ?? 0}%` : draft ? `${draft.missionAnswers.length} din 5 întrebări rezolvate` : "neînceput"}`}>
+                    const hasResult = score !== undefined;
+                    const isPerfect = score === 100;
+                    return <button key={domain.id} className={`domain-card ${hasResult ? "completed" : ""}`} style={{"--accent":domain.color,"--soft":domain.soft} as React.CSSProperties} onClick={() => beginMission(domain)} aria-label={`${domain.name}: ${isPerfect ? "misiune completă, 100%" : hasResult ? `${score}%, continuă misiunea` : draft ? `${draft.missionAnswers.length} din 5 întrebări rezolvate` : "neînceput"}`}>
                       <span className="domain-icon">{domain.icon}</span>
                       <span className="domain-copy"><small>{domain.role}</small><strong>{domain.name}</strong><span>{domain.tagline}</span></span>
-                      <span className="domain-status">{isCompleted ? `✓ ${score ?? 0}%` : draft ? `${draft.missionAnswers.length}/5` : "NOU"}</span>
-                      {isCompleted && <span className="domain-complete-label">MISIUNE COMPLETĂ</span>}
-                      {isCompleted && draft && <span className="domain-draft-status">Set nou: {draft.missionAnswers.length}/5</span>}
+                      <span className="domain-status">{hasResult ? `${isPerfect ? "✓ " : ""}${score}%` : draft ? `${draft.missionAnswers.length}/5` : "NOU"}</span>
+                      {hasResult && <span className="domain-complete-label">{isPerfect ? "MISIUNE COMPLETĂ" : "CONTINUĂ MISIUNEA"}</span>}
                     </button>;
                   })}
                 </div>
@@ -1139,14 +1139,15 @@ export default function Home() {
               <h2>{group}</h2>
               <div className="mission-list">
                 {domains.filter((d) => d.group === group).map((d) => {
-                  const isCompleted = progress.completed.includes(d.id);
                   const score = latestScores.get(d.id);
                   const draft = drafts[d.id];
-                  return <article className={`mission-row ${isCompleted ? "completed" : ""}`} key={d.id} style={{"--accent":d.color,"--soft":d.soft} as React.CSSProperties}>
-                    <span className="mission-number">{isCompleted ? "✓" : String(domains.indexOf(d) + 1).padStart(2,"0")}</span><span className="domain-icon">{d.icon}</span>
+                  const hasResult = score !== undefined;
+                  const isPerfect = score === 100;
+                  return <article className={`mission-row ${hasResult ? "completed" : ""}`} key={d.id} style={{"--accent":d.color,"--soft":d.soft} as React.CSSProperties}>
+                    <span className="mission-number">{isPerfect ? "✓" : String(domains.indexOf(d) + 1).padStart(2,"0")}</span><span className="domain-icon">{d.icon}</span>
                     <div><small>{d.role}</small><h3>{d.name}</h3><p>{d.tagline}</p></div>
-                    <span className="mission-meta">{isCompleted ? <><b className="mission-score">✓ {score ?? 0}%</b><br/><span>{draft ? `Set nou: ${draft.missionAnswers.length}/5` : "misiune completă"}</span></> : <>{draft ? `${draft.missionAnswers.length}/5 rezolvate` : "5 întrebări"}<br/><b>+20 XP</b></>}</span>
-                    <button onClick={() => beginMission(d)}>{draft ? "Continuă" : isCompleted ? "Reia" : "Începe"}</button>
+                    <span className="mission-meta">{hasResult ? <><b className="mission-score">{isPerfect ? "✓ " : ""}{score}%</b><br/><span>{isPerfect ? "misiune completă" : "continuă misiunea"}</span></> : <>{draft ? `${draft.missionAnswers.length}/5 rezolvate` : "5 întrebări"}<br/><b>+20 XP</b></>}</span>
+                    <button onClick={() => beginMission(d)}>{isPerfect ? "Reia" : draft || hasResult ? "Continuă" : "Începe"}</button>
                   </article>;
                 })}
               </div>
