@@ -21,9 +21,15 @@ type Domain = {
   questions: Question[];
 };
 type Attempt = { domain: DomainId; score: number; date: string };
-type ProgressState = { xp: number; completed: DomainId[]; attempts: Attempt[]; baselineDate?: string };
+type ProgressState = { xp: number; completed: DomainId[]; attempts: Attempt[]; baselineDate?: string; completedChallenges?: string[] };
 type MissionDraft = { setIndex: number; questionIndex: number; missionAnswers: boolean[]; selected: number | null; answered: boolean; updatedAt: string };
 type MissionDrafts = Partial<Record<DomainId, MissionDraft>>;
+type ChallengePhase = "brief" | "experiment" | "result" | "complete";
+type WeeklyChallengeState = { phase: ChallengePhase; materials: string[]; hypothesis: string; timerEnd?: number; observation: string; reflection: string };
+
+const WEEKLY_CHALLENGE_ID = "ice-shelter-01";
+const challengeMaterials = ["📦 Carton", "✨ Folie de aluminiu", "🧣 Material textil", "📄 Hârtie", "🧻 Vată", "🧴 Recipient de plastic"];
+const initialChallenge: WeeklyChallengeState = { phase: "brief", materials: [], hypothesis: "", observation: "", reflection: "" };
 
 const baseDomains: Domain[] = [
   {
@@ -728,6 +734,9 @@ export default function Home() {
   const [missionAnswers, setMissionAnswers] = useState<boolean[]>([]);
   const [missionSet, setMissionSet] = useState(0);
   const [drafts, setDrafts] = useState<MissionDrafts>({});
+  const [challengeOpen, setChallengeOpen] = useState(false);
+  const [challenge, setChallenge] = useState<WeeklyChallengeState>(initialChallenge);
+  const [clockNow, setClockNow] = useState(() => Date.now());
   const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
@@ -739,6 +748,10 @@ export default function Home() {
     if (savedDrafts) {
       try { setDrafts(JSON.parse(savedDrafts)); } catch { /* ignore invalid drafts */ }
     }
+    const savedChallenge = localStorage.getItem("nor-quest-weekly-challenge-v1");
+    if (savedChallenge) {
+      try { setChallenge(JSON.parse(savedChallenge)); } catch { /* ignore invalid challenge state */ }
+    }
     setHydrated(true);
   }, []);
 
@@ -749,6 +762,21 @@ export default function Home() {
   useEffect(() => {
     if (hydrated) localStorage.setItem("nor-quest-mission-drafts-v1", JSON.stringify(drafts));
   }, [drafts, hydrated]);
+
+  useEffect(() => {
+    if (hydrated) localStorage.setItem("nor-quest-weekly-challenge-v1", JSON.stringify(challenge));
+  }, [challenge, hydrated]);
+
+  useEffect(() => {
+    if (!challengeOpen || !challenge.timerEnd || challenge.phase !== "experiment") return;
+    setClockNow(Date.now());
+    const timer = window.setInterval(() => {
+      const now = Date.now();
+      setClockNow(now);
+      if (now >= challenge.timerEnd!) window.clearInterval(timer);
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [challenge.phase, challenge.timerEnd, challengeOpen]);
 
   useEffect(() => {
     if (!hydrated || !active) return;
@@ -778,6 +806,9 @@ export default function Home() {
     : 0;
   const currentQuestion = active ? active.questions[questionIndex] : null;
   const correctChoice = currentQuestion?.choices.find((choice) => choice.correct);
+  const challengeDone = progress.completedChallenges?.includes(WEEKLY_CHALLENGE_ID) ?? false;
+  const secondsLeft = challenge.timerEnd ? Math.max(0, Math.ceil((challenge.timerEnd - clockNow) / 1000)) : 30 * 60;
+  const timerLabel = `${String(Math.floor(secondsLeft / 60)).padStart(2, "0")}:${String(secondsLeft % 60).padStart(2, "0")}`;
 
   function beginMission(domain: Domain) {
     const attemptCount = progress.attempts.filter((attempt) => attempt.domain === domain.id).length;
@@ -805,6 +836,7 @@ export default function Home() {
     if (!active || missionAnswers.length !== active.questions.length) return;
     const score = Math.round((missionAnswers.filter(Boolean).length / active.questions.length) * 100);
     setProgress((old) => ({
+      ...old,
       xp: old.xp + 20,
       completed: old.completed.includes(active.id) ? old.completed : [...old.completed, active.id],
       attempts: [...old.attempts, { domain: active.id, score, date: new Date().toISOString().slice(0, 10) }],
@@ -832,8 +864,29 @@ export default function Home() {
   function resetDemo() {
     localStorage.removeItem("nor-quest-progress-v1");
     localStorage.removeItem("nor-quest-mission-drafts-v1");
+    localStorage.removeItem("nor-quest-weekly-challenge-v1");
     setProgress({ xp: 0, completed: [], attempts: [] });
     setDrafts({});
+    setChallenge(initialChallenge);
+  }
+
+  function toggleChallengeMaterial(material: string) {
+    setChallenge((old) => ({ ...old, materials: old.materials.includes(material) ? old.materials.filter((item) => item !== material) : [...old.materials, material] }));
+  }
+
+  function startChallengeTimer() {
+    const now = Date.now();
+    setClockNow(now);
+    setChallenge((old) => ({ ...old, timerEnd: now + 30 * 60 * 1000 }));
+  }
+
+  function finishChallenge() {
+    setChallenge((old) => ({ ...old, phase: "complete" }));
+    setProgress((old) => {
+      const completedChallenges = old.completedChallenges ?? [];
+      if (completedChallenges.includes(WEEKLY_CHALLENGE_ID)) return old;
+      return { ...old, xp: old.xp + 40, completedChallenges: [...completedChallenges, WEEKLY_CHALLENGE_ID] };
+    });
   }
 
   return (
@@ -893,7 +946,7 @@ export default function Home() {
 
           <section className="weekly-card">
             <div><span className="eyebrow">PROVOCAREA SĂPTĂMÂNII</span><h2>Construiește un adăpost pentru un cub de gheață</h2><p>Ai 30 de minute și materiale din casă. Ce păstrează gheața cel mai mult timp?</p></div>
-            <div className="challenge-reward"><b>+40</b><span>XP pentru jurnalul experimentului</span><button onClick={() => beginMission(domains[3])}>Accept misiunea</button></div>
+            <div className="challenge-reward"><b>{challengeDone ? "✓" : "+40"}</b><span>{challengeDone ? "provocare finalizată" : "XP pentru jurnalul experimentului"}</span><button onClick={() => setChallengeOpen(true)}>{challengeDone ? "Vezi aventura" : challenge.phase === "brief" ? "Accept misiunea" : "Continuă misiunea"}</button></div>
           </section>
         </>
       )}
@@ -960,6 +1013,64 @@ export default function Home() {
       )}
 
       <footer><span>Nor Quest · făcut pentru progres real</span><button onClick={() => setView("parent")}>Zona părintelui 🔒</button></footer>
+
+      {challengeOpen && (
+        <div className="modal-backdrop challenge-backdrop" role="dialog" aria-modal="true" aria-labelledby="challenge-title">
+          <section className="challenge-modal">
+            <button className="close" onClick={() => setChallengeOpen(false)} aria-label="Închide provocarea">×</button>
+            <div className="challenge-heading"><span>🧊</span><div><small>PROVOCAREA SĂPTĂMÂNII · +40 XP</small><h2 id="challenge-title">Operațiunea: Salvează cubul!</h2></div></div>
+            <div className="challenge-steps" aria-label="Progresul provocării">
+              {(["brief", "experiment", "result", "complete"] as ChallengePhase[]).map((phase, index) => <i key={phase} className={phase === challenge.phase || (["brief", "experiment", "result", "complete"].indexOf(challenge.phase) > index) ? "active" : ""}>{index + 1}</i>)}
+            </div>
+
+            {challenge.phase === "brief" && <>
+              <img className="challenge-hero" src="/weekly-challenge-ice-shelter-v1.jpg" alt="Copil construind un adăpost izolator și comparând două cuburi de gheață" />
+              <div className="mission-brief"><small>🎯 MISIUNEA TA</small><h3>Construiește un adăpost care încetinește topirea gheții.</h3><p>Vei compara două cuburi egale: unul rămâne descoperit — acesta este <b>cubul-martor</b> — iar celălalt intră în adăpostul inventat de tine.</p></div>
+              <h3 className="challenge-subtitle">1. Alege cel puțin două materiale</h3>
+              <div className="material-picker">{challengeMaterials.map((material) => <button key={material} className={challenge.materials.includes(material) ? "selected" : ""} onClick={() => toggleChallengeMaterial(material)}>{challenge.materials.includes(material) ? "✓ " : "+ "}{material}</button>)}</div>
+              <h3 className="challenge-subtitle">2. Care este predicția ta?</h3>
+              <div className="hypothesis-picker">
+                {["Straturile cu aer vor izola cel mai bine", "Folia va reflecta căldura", "Combinația mai multor materiale va câștiga"].map((idea) => <button key={idea} className={challenge.hypothesis === idea ? "selected" : ""} onClick={() => setChallenge((old) => ({ ...old, hypothesis: idea }))}>{idea}</button>)}
+              </div>
+              <button className="primary challenge-action" disabled={challenge.materials.length < 2 || !challenge.hypothesis} onClick={() => setChallenge((old) => ({ ...old, phase: "experiment" }))}>Am un plan · arată-mi experimentul →</button>
+            </>}
+
+            {challenge.phase === "experiment" && <>
+              <div className="experiment-layout">
+                <div><span className="challenge-kicker">PLANUL TĂU</span><h3>{challenge.materials.join(" + ")}</h3><p>Predicție: <b>{challenge.hypothesis}</b></p></div>
+                <div className={`challenge-timer ${secondsLeft === 0 ? "done" : ""}`}><small>CRONOMETRU</small><b>{timerLabel}</b></div>
+              </div>
+              <div className="experiment-steps">
+                <article><b>1</b><span>🧊🧊</span><p>Pune două cuburi egale pe două farfurii identice.</p></article>
+                <article><b>2</b><span>🏠</span><p>Acoperă doar un cub cu adăpostul. Celălalt rămâne martor.</p></article>
+                <article><b>3</b><span>⏱️</span><p>Ține-le în același loc și pornește cronometrul.</p></article>
+                <article><b>4</b><span>🔎</span><p>Compară gheața rămasă sau apa topită după 30 de minute.</p></article>
+              </div>
+              <div className="safety-strip">👨‍👩‍👦 <b>Lucrează cu un adult.</b> Folosește materiale sigure, fără flacără, prize sau unelte ascuțite.</div>
+              {!challenge.timerEnd ? <button className="primary challenge-action" onClick={startChallengeTimer}>Pornește cronometrul de 30 minute</button> : <button className="primary challenge-action" onClick={() => setChallenge((old) => ({ ...old, phase: "result" }))}>{secondsLeft === 0 ? "Timpul a expirat · notează rezultatul" : "Am terminat observația mai devreme"} →</button>}
+              <button className="challenge-back" onClick={() => setChallenge((old) => ({ ...old, phase: "brief", timerEnd: undefined }))}>← Modifică planul</button>
+            </>}
+
+            {challenge.phase === "result" && <>
+              <div className="result-hero"><span>🔬</span><div><small>JURNALUL CERCETĂTORULUI</small><h3>Ce ai observat?</h3><p>Nu există rezultat „rușinos”. Un experiment bun ne spune ceva chiar și când predicția nu se confirmă.</p></div></div>
+              <div className="observation-picker">
+                {["Cubul din adăpost s-a topit mai încet", "Ambele cuburi s-au topit aproximativ la fel", "Cubul-martor s-a topit mai încet"].map((result) => <button key={result} className={challenge.observation === result ? "selected" : ""} onClick={() => setChallenge((old) => ({ ...old, observation: result }))}>{result}</button>)}
+              </div>
+              <label className="reflection-field">Ce ai schimba la următoarea versiune?<textarea value={challenge.reflection} maxLength={180} placeholder="De exemplu: aș adăuga încă un strat de material..." onChange={(event) => setChallenge((old) => ({ ...old, reflection: event.target.value }))} /></label>
+              <button className="primary challenge-action" disabled={!challenge.observation || challenge.reflection.trim().length < 3} onClick={finishChallenge}>Finalizează jurnalul · +40 XP</button>
+              <button className="challenge-back" onClick={() => setChallenge((old) => ({ ...old, phase: "experiment" }))}>← Înapoi la experiment</button>
+            </>}
+
+            {challenge.phase === "complete" && <div className="challenge-complete">
+              <span>🏆</span><small>PROVOCARE FINALIZATĂ</small><h2>Ai lucrat ca un cercetător adevărat!</h2><p>Ai făcut o predicție, ai păstrat un cub-martor, ai observat și ai îmbunătățit ideea. Asta înseamnă experiment științific.</p>
+              <div><b>Rezultat</b><span>{challenge.observation}</span><b>Versiunea următoare</b><span>{challenge.reflection}</span></div>
+              <button className="primary challenge-action" onClick={() => setChallengeOpen(false)}>Colectează recompensa ✦</button>
+            </div>}
+
+            {challenge.phase !== "complete" && <small className="challenge-save-note">✓ Progresul provocării se salvează automat pe acest dispozitiv.</small>}
+          </section>
+        </div>
+      )}
 
       {active && currentQuestion && (
         <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="mission-title">
