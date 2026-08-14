@@ -47,6 +47,7 @@ type ChallengePhase = "brief" | "experiment" | "result" | "complete";
 type WeeklyChallengeState = { phase: ChallengePhase; materials: string[]; hypothesis: string; timerEnd?: number; observation: string; reflection: string };
 
 const WEEKLY_CHALLENGE_ID = "ice-shelter-01";
+const MISSION_DRAFTS_KEY = "nor-quest-mission-drafts-v1";
 const challengeMaterials = ["📦 Carton", "✨ Folie de aluminiu", "🧣 Material textil", "📄 Hârtie", "🧻 Vată", "🧴 Recipient de plastic"];
 const initialChallenge: WeeklyChallengeState = { phase: "brief", materials: [], hypothesis: "", observation: "", reflection: "" };
 
@@ -747,6 +748,17 @@ function scoreLabel(score?: number) {
   return "De consolidat";
 }
 
+function persistMissionDraft(domain: DomainId, draft: MissionDraft) {
+  let storedDrafts: MissionDrafts = {};
+  try {
+    const saved = localStorage.getItem(MISSION_DRAFTS_KEY);
+    if (saved) storedDrafts = JSON.parse(saved);
+  } catch { /* replace invalid stored drafts */ }
+  const nextDrafts = { ...storedDrafts, [domain]: draft };
+  localStorage.setItem(MISSION_DRAFTS_KEY, JSON.stringify(nextDrafts));
+  return nextDrafts;
+}
+
 export default function Home() {
   const [view, setView] = useState<View>("home");
   const [progress, setProgress] = useState<ProgressState>(defaultProgress);
@@ -773,7 +785,7 @@ export default function Home() {
     if (saved) {
       try { setProgress(JSON.parse(saved)); } catch { /* use demo state */ }
     }
-    const savedDrafts = localStorage.getItem("nor-quest-mission-drafts-v1");
+    const savedDrafts = localStorage.getItem(MISSION_DRAFTS_KEY);
     if (savedDrafts) {
       try { setDrafts(JSON.parse(savedDrafts)); } catch { /* ignore invalid drafts */ }
     }
@@ -801,7 +813,7 @@ export default function Home() {
   }, [progress, hydrated]);
 
   useEffect(() => {
-    if (hydrated) localStorage.setItem("nor-quest-mission-drafts-v1", JSON.stringify(drafts));
+    if (hydrated) localStorage.setItem(MISSION_DRAFTS_KEY, JSON.stringify(drafts));
   }, [drafts, hydrated]);
 
   useEffect(() => {
@@ -837,9 +849,23 @@ export default function Home() {
 
   useEffect(() => {
     if (!hydrated || !active) return;
-    setDrafts((old) => ({
-      ...old,
-      [active.id]: {
+    const draft: MissionDraft = {
+      attemptId: missionAttemptId,
+      startedAt: missionStartedAt,
+      setIndex: missionSet,
+      questionIndex,
+      missionAnswers,
+      selected,
+      answered,
+      updatedAt: new Date().toISOString(),
+    };
+    setDrafts(persistMissionDraft(active.id, draft));
+  }, [active, answered, hydrated, missionAnswers, missionAttemptId, missionSet, missionStartedAt, questionIndex, selected]);
+
+  useEffect(() => {
+    if (!hydrated || !active) return;
+    const flushMissionDraft = () => {
+      persistMissionDraft(active.id, {
         attemptId: missionAttemptId,
         startedAt: missionStartedAt,
         setIndex: missionSet,
@@ -848,8 +874,15 @@ export default function Home() {
         selected,
         answered,
         updatedAt: new Date().toISOString(),
-      },
-    }));
+      });
+    };
+    const saveWhenHidden = () => { if (document.visibilityState === "hidden") flushMissionDraft(); };
+    window.addEventListener("pagehide", flushMissionDraft);
+    document.addEventListener("visibilitychange", saveWhenHidden);
+    return () => {
+      window.removeEventListener("pagehide", flushMissionDraft);
+      document.removeEventListener("visibilitychange", saveWhenHidden);
+    };
   }, [active, answered, hydrated, missionAnswers, missionAttemptId, missionSet, missionStartedAt, questionIndex, selected]);
 
   const latestScores = useMemo(() => {
@@ -876,8 +909,11 @@ export default function Home() {
     const draft = drafts[domain.id];
     const setIndex = draft && [0, 1, 2].includes(draft.setIndex) ? draft.setIndex : attemptCount % 3;
     const restoredSelected = draft && Number.isInteger(draft.selected) && draft.selected! >= 0 && draft.selected! <= 2 ? draft.selected : null;
-    const restoredQuestion = draft && Number.isInteger(draft.questionIndex) ? Math.min(Math.max(draft.questionIndex, 0), 4) : 0;
     const restoredAnswers = draft && Array.isArray(draft.missionAnswers) ? draft.missionAnswers.filter((answer) => typeof answer === "boolean").slice(0, 5) : [];
+    const canRestoreFeedback = Boolean(draft?.answered && restoredSelected !== null);
+    const storedQuestion = draft && Number.isInteger(draft.questionIndex) ? draft.questionIndex : 0;
+    const inferredQuestion = canRestoreFeedback ? Math.max(0, restoredAnswers.length - 1) : restoredAnswers.length;
+    const restoredQuestion = Math.min(Math.max(storedQuestion, inferredQuestion, 0), 4);
     const attemptId = draft?.attemptId || makeAttemptId(domain.id);
     const startedAt = draft?.startedAt || new Date().toISOString();
     const start = setIndex * 5;
@@ -886,7 +922,7 @@ export default function Home() {
     setMissionStartedAt(startedAt);
     setActive({ ...domain, questions: domain.questions.slice(start, start + 5) });
     setSelected(restoredSelected);
-    setAnswered(Boolean(draft?.answered && restoredSelected !== null));
+    setAnswered(canRestoreFeedback);
     setQuestionIndex(restoredQuestion);
     setMissionAnswers(restoredAnswers);
   }
@@ -915,8 +951,23 @@ export default function Home() {
       attemptStartedAt: missionStartedAt,
       answeredAt: new Date().toISOString(),
     };
-    setAnswerHistory((old) => old.some((answer) => answer.id === record.id) ? old : [...old, record]);
-    setMissionAnswers((old) => [...old, selectedChoice.correct]);
+    setAnswerHistory((old) => {
+      const next = old.some((answer) => answer.id === record.id) ? old : [...old, record];
+      localStorage.setItem("nor-quest-answer-history-v1", JSON.stringify(next));
+      return next;
+    });
+    const nextAnswers = [...missionAnswers, selectedChoice.correct];
+    setDrafts(persistMissionDraft(active.id, {
+      attemptId: missionAttemptId,
+      startedAt: missionStartedAt,
+      setIndex: missionSet,
+      questionIndex,
+      missionAnswers: nextAnswers,
+      selected,
+      answered: true,
+      updatedAt: new Date().toISOString(),
+    }));
+    setMissionAnswers(nextAnswers);
     setAnswered(true);
   }
 
@@ -933,6 +984,7 @@ export default function Home() {
     setDrafts((old) => {
       const next = { ...old };
       delete next[active.id];
+      localStorage.setItem(MISSION_DRAFTS_KEY, JSON.stringify(next));
       return next;
     });
     setActive(null); setMissionAttemptId(""); setMissionStartedAt(""); setView("progress");
@@ -944,14 +996,41 @@ export default function Home() {
       finishMission();
       return;
     }
-    setQuestionIndex((old) => old + 1);
+    const nextQuestionIndex = questionIndex + 1;
+    setDrafts(persistMissionDraft(active.id, {
+      attemptId: missionAttemptId,
+      startedAt: missionStartedAt,
+      setIndex: missionSet,
+      questionIndex: nextQuestionIndex,
+      missionAnswers,
+      selected: null,
+      answered: false,
+      updatedAt: new Date().toISOString(),
+    }));
+    setQuestionIndex(nextQuestionIndex);
     setSelected(null);
     setAnswered(false);
   }
 
+  function closeMission() {
+    if (active) {
+      setDrafts(persistMissionDraft(active.id, {
+        attemptId: missionAttemptId,
+        startedAt: missionStartedAt,
+        setIndex: missionSet,
+        questionIndex,
+        missionAnswers,
+        selected,
+        answered,
+        updatedAt: new Date().toISOString(),
+      }));
+    }
+    setActive(null);
+  }
+
   function resetDemo() {
     localStorage.removeItem("nor-quest-progress-v1");
-    localStorage.removeItem("nor-quest-mission-drafts-v1");
+    localStorage.removeItem(MISSION_DRAFTS_KEY);
     localStorage.removeItem("nor-quest-answer-history-v1");
     localStorage.removeItem("nor-quest-weekly-challenge-v1");
     setProgress({ xp: 0, completed: [], attempts: [] });
@@ -1189,7 +1268,7 @@ export default function Home() {
       {active && currentQuestion && (
         <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="mission-title">
           <section className="mission-modal" style={{"--accent":active.color,"--soft":active.soft} as React.CSSProperties}>
-            <button className="close" onClick={() => setActive(null)} aria-label="Închide">×</button>
+            <button className="close" onClick={closeMission} aria-label="Închide și salvează progresul">×</button>
             <div className="mission-top"><span className="domain-icon">{active.icon}</span><div><small>MISIUNE RAPIDĂ · SET {String.fromCharCode(65 + missionSet)}/3 · {active.role}</small><h2 id="mission-title">{active.name}</h2></div><span className="xp-pill">+20 XP</span></div>
             <div className="mini-progress"><i style={{width:`${((questionIndex + 1) / active.questions.length) * 100}%`}}/><span>{questionIndex + 1} din {active.questions.length}</span></div>
             {active.id === "cycling" && <div className="legal-note"><b>Regula zero pentru Nor:</b> la 10 ani nu poate circula cu bicicleta pe drumurile publice obișnuite. Poate exersa numai pe drumuri special amenajate și semnalizate, cu traseul aprobat de părinte.</div>}
