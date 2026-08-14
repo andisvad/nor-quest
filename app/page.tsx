@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { extraQuestions } from "./question-bank-extra";
 
 type View = "home" | "missions" | "progress" | "parent";
 type DomainId = "reading" | "math" | "logic" | "science" | "world" | "geography" | "english" | "digital" | "finance" | "practical" | "social" | "cycling" | "creative";
@@ -20,7 +21,7 @@ type Domain = {
 type Attempt = { domain: DomainId; score: number; date: string };
 type ProgressState = { xp: number; completed: DomainId[]; attempts: Attempt[]; baselineDate?: string };
 
-const domains: Domain[] = [
+const baseDomains: Domain[] = [
   {
     id: "reading", name: "Lectură", role: "Detectiv de sens", icon: "📚", color: "#7057ef", soft: "#eeeaff",
     group: "Fundații academice",
@@ -673,6 +674,11 @@ const domains: Domain[] = [
   },
 ];
 
+const domains: Domain[] = baseDomains.map((domain) => ({
+  ...domain,
+  questions: [...domain.questions, ...extraQuestions[domain.id]],
+}));
+
 const domainGroups: Domain["group"][] = [
   "Fundații academice",
   "Gândire & creație",
@@ -702,6 +708,7 @@ export default function Home() {
   const [answered, setAnswered] = useState(false);
   const [questionIndex, setQuestionIndex] = useState(0);
   const [missionAnswers, setMissionAnswers] = useState<boolean[]>([]);
+  const [missionSet, setMissionSet] = useState(0);
   const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
@@ -730,7 +737,11 @@ export default function Home() {
   const currentQuestion = active ? active.questions[questionIndex] : null;
 
   function beginMission(domain: Domain) {
-    setActive(domain);
+    const attemptCount = progress.attempts.filter((attempt) => attempt.domain === domain.id).length;
+    const setIndex = attemptCount % 3;
+    const start = setIndex * 5;
+    setMissionSet(setIndex);
+    setActive({ ...domain, questions: domain.questions.slice(start, start + 5) });
     setSelected(null);
     setAnswered(false);
     setQuestionIndex(0);
@@ -899,7 +910,7 @@ export default function Home() {
         <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="mission-title">
           <section className="mission-modal" style={{"--accent":active.color,"--soft":active.soft} as React.CSSProperties}>
             <button className="close" onClick={() => setActive(null)} aria-label="Închide">×</button>
-            <div className="mission-top"><span className="domain-icon">{active.icon}</span><div><small>MISIUNE RAPIDĂ · {active.role}</small><h2 id="mission-title">{active.name}</h2></div><span className="xp-pill">+20 XP</span></div>
+            <div className="mission-top"><span className="domain-icon">{active.icon}</span><div><small>MISIUNE RAPIDĂ · SET {String.fromCharCode(65 + missionSet)}/3 · {active.role}</small><h2 id="mission-title">{active.name}</h2></div><span className="xp-pill">+20 XP</span></div>
             <div className="mini-progress"><i style={{width:`${((questionIndex + 1) / active.questions.length) * 100}%`}}/><span>{questionIndex + 1} din {active.questions.length}</span></div>
             {active.id === "cycling" && <div className="legal-note"><b>Regula zero pentru Nor:</b> la 10 ani nu poate circula cu bicicleta pe drumurile publice obișnuite. Poate exersa numai pe drumuri special amenajate și semnalizate, cu traseul aprobat de părinte.</div>}
             <h3 className="question">{currentQuestion.prompt}</h3>
