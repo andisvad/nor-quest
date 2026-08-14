@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { extraQuestions } from "./question-bank-extra";
 import { scienceExplanations } from "./science-explanations";
 import { questionMetadata, type Difficulty } from "./question-metadata";
+import { dailyFacts, getDailyFactIndex, localDateKey } from "./daily-facts";
 
 type View = "home" | "missions" | "progress" | "parent";
 type DomainId = "reading" | "math" | "logic" | "science" | "world" | "geography" | "english" | "digital" | "finance" | "practical" | "social" | "cycling" | "creative";
@@ -761,6 +762,9 @@ export default function Home() {
   const [answerHistory, setAnswerHistory] = useState<AnswerRecord[]>([]);
   const [challengeOpen, setChallengeOpen] = useState(false);
   const [challenge, setChallenge] = useState<WeeklyChallengeState>(initialChallenge);
+  const [dailyFactOpen, setDailyFactOpen] = useState(false);
+  const [dailyFactDate, setDailyFactDate] = useState("");
+  const [dailyFactNumber, setDailyFactNumber] = useState(0);
   const [clockNow, setClockNow] = useState(() => Date.now());
   const [hydrated, setHydrated] = useState(false);
 
@@ -784,6 +788,11 @@ export default function Home() {
     if (savedChallenge) {
       try { setChallenge(JSON.parse(savedChallenge)); } catch { /* ignore invalid challenge state */ }
     }
+    const today = new Date();
+    const todayKey = localDateKey(today);
+    setDailyFactDate(todayKey);
+    setDailyFactNumber(getDailyFactIndex(today));
+    if (localStorage.getItem("nor-quest-daily-fact-seen-v1") !== todayKey) setDailyFactOpen(true);
     setHydrated(true);
   }, []);
 
@@ -813,6 +822,18 @@ export default function Home() {
     }, 1000);
     return () => window.clearInterval(timer);
   }, [challenge.phase, challenge.timerEnd, challengeOpen]);
+
+  useEffect(() => {
+    if (!dailyFactOpen) return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        if (dailyFactDate) localStorage.setItem("nor-quest-daily-fact-seen-v1", dailyFactDate);
+        setDailyFactOpen(false);
+      }
+    };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [dailyFactDate, dailyFactOpen]);
 
   useEffect(() => {
     if (!hydrated || !active) return;
@@ -847,6 +868,8 @@ export default function Home() {
   const challengeDone = progress.completedChallenges?.includes(WEEKLY_CHALLENGE_ID) ?? false;
   const secondsLeft = challenge.timerEnd ? Math.max(0, Math.ceil((challenge.timerEnd - clockNow) / 1000)) : 30 * 60;
   const timerLabel = `${String(Math.floor(secondsLeft / 60)).padStart(2, "0")}:${String(secondsLeft % 60).padStart(2, "0")}`;
+  const dailyFact = dailyFacts[dailyFactNumber];
+  const dailyFactArtPosition = `${(dailyFact.art % 4) * (100 / 3)}% ${Math.floor(dailyFact.art / 4) * 100}%`;
 
   function beginMission(domain: Domain) {
     const attemptCount = progress.attempts.filter((attempt) => attempt.domain === domain.id).length;
@@ -956,6 +979,11 @@ export default function Home() {
     });
   }
 
+  function closeDailyFact() {
+    if (dailyFactDate) localStorage.setItem("nor-quest-daily-fact-seen-v1", dailyFactDate);
+    setDailyFactOpen(false);
+  }
+
   return (
     <main className="app-shell">
       <header className="topbar">
@@ -983,6 +1011,7 @@ export default function Home() {
               <p>Descoperă ce îți iese deja grozav și antrenează o abilitate nouă, pas cu pas.</p>
               <button className="primary big" onClick={() => beginMission(nextDomain)}>{drafts[nextDomain.id] ? "Continuă misiunea de azi" : "Pornește misiunea de azi"} <span>→</span></button>
               <span className="time-note">⏱ Aproximativ 8 minute · poți opri oricând</span>
+              <button className="daily-fact-chip" onClick={() => setDailyFactOpen(true)}><span>🔭</span><span><small>ȘTIAI CĂ…</small><b>Descoperă curiozitatea zilei</b></span><i>→</i></button>
             </div>
             <div className="hero-world" aria-label="Planetă stilizată cu traseul misiunilor">
               <div className="orbit orbit-one"/><div className="orbit orbit-two"/>
@@ -1081,6 +1110,23 @@ export default function Home() {
       )}
 
       <footer><span>Nor Quest · făcut pentru progres real</span><button onClick={() => setView("parent")}>Zona părintelui 🔒</button></footer>
+
+      {dailyFactOpen && (
+        <div className="modal-backdrop fact-backdrop" role="dialog" aria-modal="true" aria-labelledby="daily-fact-title">
+          <section className="daily-fact-modal">
+            <button className="close" onClick={closeDailyFact} aria-label="Închide curiozitatea zilei">×</button>
+            <div className="daily-fact-art" role="img" aria-label={`Ilustrație: ${dailyFact.title}`} style={{ backgroundPosition: dailyFactArtPosition }} />
+            <div className="daily-fact-copy">
+              <span className="daily-fact-kicker">🔬 ȘTIAI CĂ… · CURIOSUL ZILEI</span>
+              <h2 id="daily-fact-title">{dailyFact.title}</h2>
+              <p>{dailyFact.fact}</p>
+              <div className="daily-wonder"><span>💭</span><div><small>ÎNTREBARE DE EXPLORATOR</small><b>{dailyFact.wonder}</b></div></div>
+              <button className="primary daily-fact-action" onClick={closeDailyFact}>Super! Am aflat ceva nou ✦</button>
+              <small className="daily-fact-note">Mâine te așteaptă o altă curiozitate.</small>
+            </div>
+          </section>
+        </div>
+      )}
 
       {challengeOpen && (
         <div className="modal-backdrop challenge-backdrop" role="dialog" aria-modal="true" aria-labelledby="challenge-title">
