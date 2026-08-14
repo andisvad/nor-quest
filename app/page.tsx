@@ -22,6 +22,8 @@ type Domain = {
 };
 type Attempt = { domain: DomainId; score: number; date: string };
 type ProgressState = { xp: number; completed: DomainId[]; attempts: Attempt[]; baselineDate?: string };
+type MissionDraft = { setIndex: number; questionIndex: number; missionAnswers: boolean[]; selected: number | null; answered: boolean; updatedAt: string };
+type MissionDrafts = Partial<Record<DomainId, MissionDraft>>;
 
 const baseDomains: Domain[] = [
   {
@@ -725,6 +727,7 @@ export default function Home() {
   const [questionIndex, setQuestionIndex] = useState(0);
   const [missionAnswers, setMissionAnswers] = useState<boolean[]>([]);
   const [missionSet, setMissionSet] = useState(0);
+  const [drafts, setDrafts] = useState<MissionDrafts>({});
   const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
@@ -732,12 +735,35 @@ export default function Home() {
     if (saved) {
       try { setProgress(JSON.parse(saved)); } catch { /* use demo state */ }
     }
+    const savedDrafts = localStorage.getItem("nor-quest-mission-drafts-v1");
+    if (savedDrafts) {
+      try { setDrafts(JSON.parse(savedDrafts)); } catch { /* ignore invalid drafts */ }
+    }
     setHydrated(true);
   }, []);
 
   useEffect(() => {
     if (hydrated) localStorage.setItem("nor-quest-progress-v1", JSON.stringify(progress));
   }, [progress, hydrated]);
+
+  useEffect(() => {
+    if (hydrated) localStorage.setItem("nor-quest-mission-drafts-v1", JSON.stringify(drafts));
+  }, [drafts, hydrated]);
+
+  useEffect(() => {
+    if (!hydrated || !active) return;
+    setDrafts((old) => ({
+      ...old,
+      [active.id]: {
+        setIndex: missionSet,
+        questionIndex,
+        missionAnswers,
+        selected,
+        answered,
+        updatedAt: new Date().toISOString(),
+      },
+    }));
+  }, [active, answered, hydrated, missionAnswers, missionSet, questionIndex, selected]);
 
   const latestScores = useMemo(() => {
     const scores = new Map<DomainId, number>();
@@ -755,14 +781,18 @@ export default function Home() {
 
   function beginMission(domain: Domain) {
     const attemptCount = progress.attempts.filter((attempt) => attempt.domain === domain.id).length;
-    const setIndex = attemptCount % 3;
+    const draft = drafts[domain.id];
+    const setIndex = draft && [0, 1, 2].includes(draft.setIndex) ? draft.setIndex : attemptCount % 3;
+    const restoredSelected = draft && Number.isInteger(draft.selected) && draft.selected! >= 0 && draft.selected! <= 2 ? draft.selected : null;
+    const restoredQuestion = draft && Number.isInteger(draft.questionIndex) ? Math.min(Math.max(draft.questionIndex, 0), 4) : 0;
+    const restoredAnswers = draft && Array.isArray(draft.missionAnswers) ? draft.missionAnswers.filter((answer) => typeof answer === "boolean").slice(0, 5) : [];
     const start = setIndex * 5;
     setMissionSet(setIndex);
     setActive({ ...domain, questions: domain.questions.slice(start, start + 5) });
-    setSelected(null);
-    setAnswered(false);
-    setQuestionIndex(0);
-    setMissionAnswers([]);
+    setSelected(restoredSelected);
+    setAnswered(Boolean(draft?.answered && restoredSelected !== null));
+    setQuestionIndex(restoredQuestion);
+    setMissionAnswers(restoredAnswers);
   }
 
   function checkAnswer() {
@@ -780,6 +810,11 @@ export default function Home() {
       attempts: [...old.attempts, { domain: active.id, score, date: new Date().toISOString().slice(0, 10) }],
       baselineDate: old.baselineDate ?? new Date().toISOString().slice(0, 10),
     }));
+    setDrafts((old) => {
+      const next = { ...old };
+      delete next[active.id];
+      return next;
+    });
     setActive(null); setView("progress");
   }
 
@@ -796,7 +831,9 @@ export default function Home() {
 
   function resetDemo() {
     localStorage.removeItem("nor-quest-progress-v1");
+    localStorage.removeItem("nor-quest-mission-drafts-v1");
     setProgress({ xp: 0, completed: [], attempts: [] });
+    setDrafts({});
   }
 
   return (
@@ -824,7 +861,7 @@ export default function Home() {
               <span className="eyebrow">BUN VENIT ÎNAPOI, EXPLORATORULE</span>
               <h1>Mintea ta are multe<br/><em>superputeri.</em></h1>
               <p>Descoperă ce îți iese deja grozav și antrenează o abilitate nouă, pas cu pas.</p>
-              <button className="primary big" onClick={() => beginMission(nextDomain)}>Pornește misiunea de azi <span>→</span></button>
+              <button className="primary big" onClick={() => beginMission(nextDomain)}>{drafts[nextDomain.id] ? "Continuă misiunea de azi" : "Pornește misiunea de azi"} <span>→</span></button>
               <span className="time-note">⏱ Aproximativ 8 minute · poți opri oricând</span>
             </div>
             <div className="hero-world" aria-label="Planetă stilizată cu traseul misiunilor">
@@ -842,10 +879,11 @@ export default function Home() {
                 <div className="domain-grid">
                   {domains.filter((d) => d.group === group).map((domain) => {
                     const score = latestScores.get(domain.id);
+                    const draft = drafts[domain.id];
                     return <button key={domain.id} className="domain-card" style={{"--accent":domain.color,"--soft":domain.soft} as React.CSSProperties} onClick={() => beginMission(domain)}>
                       <span className="domain-icon">{domain.icon}</span>
                       <span className="domain-copy"><small>{domain.role}</small><strong>{domain.name}</strong><span>{domain.tagline}</span></span>
-                      <span className="domain-status">{score !== undefined ? `${score}%` : "NOU"}</span>
+                      <span className="domain-status">{draft ? `${draft.missionAnswers.length}/5` : score !== undefined ? `${score}%` : "NOU"}</span>
                     </button>;
                   })}
                 </div>
@@ -872,8 +910,8 @@ export default function Home() {
                 {domains.filter((d) => d.group === group).map((d) => <article className="mission-row" key={d.id} style={{"--accent":d.color,"--soft":d.soft} as React.CSSProperties}>
                   <span className="mission-number">{String(domains.indexOf(d) + 1).padStart(2,"0")}</span><span className="domain-icon">{d.icon}</span>
                   <div><small>{d.role}</small><h3>{d.name}</h3><p>{d.tagline}</p></div>
-                  <span className="mission-meta">5 întrebări<br/><b>+20 XP</b></span>
-                  <button onClick={() => beginMission(d)}>{progress.completed.includes(d.id) ? "Reia" : "Începe"}</button>
+                  <span className="mission-meta">{drafts[d.id] ? `${drafts[d.id]!.missionAnswers.length}/5 rezolvate` : "5 întrebări"}<br/><b>+20 XP</b></span>
+                  <button onClick={() => beginMission(d)}>{drafts[d.id] ? "Continuă" : progress.completed.includes(d.id) ? "Reia" : "Începe"}</button>
                 </article>)}
               </div>
             </section>)}
@@ -953,7 +991,7 @@ export default function Home() {
               <div className="why-box"><b>De ce?</b><p>{currentQuestion.explanation ?? currentQuestion.feedback}</p></div>
             </div> : <div className="thinking-tip">💭 Poți explica în minte de ce ai ales răspunsul?</div>}
             <button className="primary modal-action" disabled={selected===null} onClick={answered ? advanceMission : checkAnswer}>{answered ? (questionIndex === active.questions.length - 1 ? "Vezi rezultatul" : "Următoarea întrebare") : "Verifică răspunsul"}</button>
-            <small className="reward-rule">Primești XP pentru că termini misiunea, indiferent de răspuns.</small>
+            <small className="reward-rule">✓ Progres salvat automat · primești XP când termini misiunea.</small>
           </section>
         </div>
       )}
