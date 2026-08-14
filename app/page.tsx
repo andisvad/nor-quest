@@ -8,7 +8,7 @@ import { questionMetadata, type Difficulty } from "./question-metadata";
 type View = "home" | "missions" | "progress" | "parent";
 type DomainId = "reading" | "math" | "logic" | "science" | "world" | "geography" | "english" | "digital" | "finance" | "practical" | "social" | "cycling" | "creative";
 type Choice = { label: string; correct: boolean };
-type Question = { prompt: string; choices: Choice[]; feedback: string; explanation?: string; visual?: readonly string[]; visualCaption?: string; visualIndex?: number; visualSheet?: string; skill?: string; difficulty?: Difficulty };
+type Question = { id?: string; prompt: string; choices: Choice[]; feedback: string; explanation?: string; visual?: readonly string[]; visualCaption?: string; visualIndex?: number; visualSheet?: string; skill?: string; difficulty?: Difficulty };
 type Domain = {
   id: DomainId;
   name: string;
@@ -20,10 +20,28 @@ type Domain = {
   tagline: string;
   questions: Question[];
 };
-type Attempt = { domain: DomainId; score: number; date: string };
+type Attempt = { id?: string; domain: DomainId; score: number; date: string; setIndex?: number };
 type ProgressState = { xp: number; completed: DomainId[]; attempts: Attempt[]; baselineDate?: string; completedChallenges?: string[] };
-type MissionDraft = { setIndex: number; questionIndex: number; missionAnswers: boolean[]; selected: number | null; answered: boolean; updatedAt: string };
+type MissionDraft = { attemptId?: string; startedAt?: string; setIndex: number; questionIndex: number; missionAnswers: boolean[]; selected: number | null; answered: boolean; updatedAt: string };
 type MissionDrafts = Partial<Record<DomainId, MissionDraft>>;
+type AnswerRecord = {
+  id: string;
+  attemptId: string;
+  domain: DomainId;
+  setIndex: number;
+  missionPosition: number;
+  questionId: string;
+  skill: string;
+  difficulty: Difficulty;
+  prompt: string;
+  selectedAnswer: string;
+  selectedChoiceIndex: number;
+  correctAnswer: string;
+  correctChoiceIndex: number;
+  correct: boolean;
+  attemptStartedAt: string;
+  answeredAt: string;
+};
 type ChallengePhase = "brief" | "experiment" | "result" | "complete";
 type WeeklyChallengeState = { phase: ChallengePhase; materials: string[]; hypothesis: string; timerEnd?: number; observation: string; reflection: string };
 
@@ -692,6 +710,7 @@ const domains: Domain[] = baseDomains.map((domain) => {
     questions: questions.map((question, index) => ({
       ...question,
       ...(domain.id === "science" ? scienceExplanations[index] : {}),
+      id: `${domain.id}-${String(index + 1).padStart(2, "0")}`,
       visualIndex: index,
       visualSheet: metadata.sheet,
       skill: metadata.skills[index],
@@ -713,6 +732,9 @@ const defaultProgress: ProgressState = { xp: 120, completed: ["reading", "scienc
 ] };
 
 function levelFromXp(xp: number) { return Math.floor(xp / 100) + 1; }
+function makeAttemptId(domain: DomainId) {
+  return `${domain}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+}
 function difficultyLabel(difficulty?: Difficulty) {
   return difficulty === 3 ? "Nivel 3 · Provocare" : difficulty === 2 ? "Nivel 2 · Mediu" : "Nivel 1 · Fundament";
 }
@@ -733,7 +755,10 @@ export default function Home() {
   const [questionIndex, setQuestionIndex] = useState(0);
   const [missionAnswers, setMissionAnswers] = useState<boolean[]>([]);
   const [missionSet, setMissionSet] = useState(0);
+  const [missionAttemptId, setMissionAttemptId] = useState("");
+  const [missionStartedAt, setMissionStartedAt] = useState("");
   const [drafts, setDrafts] = useState<MissionDrafts>({});
+  const [answerHistory, setAnswerHistory] = useState<AnswerRecord[]>([]);
   const [challengeOpen, setChallengeOpen] = useState(false);
   const [challenge, setChallenge] = useState<WeeklyChallengeState>(initialChallenge);
   const [clockNow, setClockNow] = useState(() => Date.now());
@@ -747,6 +772,13 @@ export default function Home() {
     const savedDrafts = localStorage.getItem("nor-quest-mission-drafts-v1");
     if (savedDrafts) {
       try { setDrafts(JSON.parse(savedDrafts)); } catch { /* ignore invalid drafts */ }
+    }
+    const savedAnswers = localStorage.getItem("nor-quest-answer-history-v1");
+    if (savedAnswers) {
+      try {
+        const parsed = JSON.parse(savedAnswers);
+        if (Array.isArray(parsed)) setAnswerHistory(parsed);
+      } catch { /* ignore invalid answer history */ }
     }
     const savedChallenge = localStorage.getItem("nor-quest-weekly-challenge-v1");
     if (savedChallenge) {
@@ -762,6 +794,10 @@ export default function Home() {
   useEffect(() => {
     if (hydrated) localStorage.setItem("nor-quest-mission-drafts-v1", JSON.stringify(drafts));
   }, [drafts, hydrated]);
+
+  useEffect(() => {
+    if (hydrated) localStorage.setItem("nor-quest-answer-history-v1", JSON.stringify(answerHistory));
+  }, [answerHistory, hydrated]);
 
   useEffect(() => {
     if (hydrated) localStorage.setItem("nor-quest-weekly-challenge-v1", JSON.stringify(challenge));
@@ -783,6 +819,8 @@ export default function Home() {
     setDrafts((old) => ({
       ...old,
       [active.id]: {
+        attemptId: missionAttemptId,
+        startedAt: missionStartedAt,
         setIndex: missionSet,
         questionIndex,
         missionAnswers,
@@ -791,7 +829,7 @@ export default function Home() {
         updatedAt: new Date().toISOString(),
       },
     }));
-  }, [active, answered, hydrated, missionAnswers, missionSet, questionIndex, selected]);
+  }, [active, answered, hydrated, missionAnswers, missionAttemptId, missionSet, missionStartedAt, questionIndex, selected]);
 
   const latestScores = useMemo(() => {
     const scores = new Map<DomainId, number>();
@@ -817,8 +855,12 @@ export default function Home() {
     const restoredSelected = draft && Number.isInteger(draft.selected) && draft.selected! >= 0 && draft.selected! <= 2 ? draft.selected : null;
     const restoredQuestion = draft && Number.isInteger(draft.questionIndex) ? Math.min(Math.max(draft.questionIndex, 0), 4) : 0;
     const restoredAnswers = draft && Array.isArray(draft.missionAnswers) ? draft.missionAnswers.filter((answer) => typeof answer === "boolean").slice(0, 5) : [];
+    const attemptId = draft?.attemptId || makeAttemptId(domain.id);
+    const startedAt = draft?.startedAt || new Date().toISOString();
     const start = setIndex * 5;
     setMissionSet(setIndex);
+    setMissionAttemptId(attemptId);
+    setMissionStartedAt(startedAt);
     setActive({ ...domain, questions: domain.questions.slice(start, start + 5) });
     setSelected(restoredSelected);
     setAnswered(Boolean(draft?.answered && restoredSelected !== null));
@@ -827,8 +869,31 @@ export default function Home() {
   }
 
   function checkAnswer() {
-    if (selected === null || !currentQuestion || answered) return;
-    setMissionAnswers((old) => [...old, currentQuestion.choices[selected].correct]);
+    if (selected === null || !active || !currentQuestion || !missionAttemptId || answered) return;
+    const selectedChoice = currentQuestion.choices[selected];
+    const correctChoiceIndex = currentQuestion.choices.findIndex((choice) => choice.correct);
+    const correctChoice = currentQuestion.choices[correctChoiceIndex];
+    const questionId = currentQuestion.id ?? `${active.id}-${String(missionSet * 5 + questionIndex + 1).padStart(2, "0")}`;
+    const record: AnswerRecord = {
+      id: `${missionAttemptId}:${questionId}`,
+      attemptId: missionAttemptId,
+      domain: active.id,
+      setIndex: missionSet,
+      missionPosition: questionIndex + 1,
+      questionId,
+      skill: currentQuestion.skill ?? "Abilitate generală",
+      difficulty: currentQuestion.difficulty ?? 1,
+      prompt: currentQuestion.prompt,
+      selectedAnswer: selectedChoice.label,
+      selectedChoiceIndex: selected,
+      correctAnswer: correctChoice?.label ?? "",
+      correctChoiceIndex,
+      correct: selectedChoice.correct,
+      attemptStartedAt: missionStartedAt,
+      answeredAt: new Date().toISOString(),
+    };
+    setAnswerHistory((old) => old.some((answer) => answer.id === record.id) ? old : [...old, record]);
+    setMissionAnswers((old) => [...old, selectedChoice.correct]);
     setAnswered(true);
   }
 
@@ -839,7 +904,7 @@ export default function Home() {
       ...old,
       xp: old.xp + 20,
       completed: old.completed.includes(active.id) ? old.completed : [...old.completed, active.id],
-      attempts: [...old.attempts, { domain: active.id, score, date: new Date().toISOString().slice(0, 10) }],
+      attempts: [...old.attempts, { id: missionAttemptId, domain: active.id, score, date: new Date().toISOString().slice(0, 10), setIndex: missionSet }],
       baselineDate: old.baselineDate ?? new Date().toISOString().slice(0, 10),
     }));
     setDrafts((old) => {
@@ -847,7 +912,7 @@ export default function Home() {
       delete next[active.id];
       return next;
     });
-    setActive(null); setView("progress");
+    setActive(null); setMissionAttemptId(""); setMissionStartedAt(""); setView("progress");
   }
 
   function advanceMission() {
@@ -864,9 +929,11 @@ export default function Home() {
   function resetDemo() {
     localStorage.removeItem("nor-quest-progress-v1");
     localStorage.removeItem("nor-quest-mission-drafts-v1");
+    localStorage.removeItem("nor-quest-answer-history-v1");
     localStorage.removeItem("nor-quest-weekly-challenge-v1");
     setProgress({ xp: 0, completed: [], attempts: [] });
     setDrafts({});
+    setAnswerHistory([]);
     setChallenge(initialChallenge);
   }
 
@@ -1001,6 +1068,7 @@ export default function Home() {
             <article className="parent-card"><small>RITM BLÂND</small><h2>1 + 1, nu toate odată</h2><p>O zonă principală, una secundară ușoară. Reevaluare cu o formă echivalentă după 12 săptămâni.</p></article>
             <article className="parent-card"><small>URMĂTOAREA EVALUARE</small><h2>{progress.baselineDate ? "în 12 săptămâni" : "după prima rundă"}</h2><p>Mini-verificări la 4 săptămâni; fără repetarea acelorași itemi, fără cronometru ca obiectiv.</p></article>
           </div>
+          <div className="progress-note"><span>🧾</span><div><b>{answerHistory.length} răspunsuri individuale salvate</b><p>Începând cu această versiune, fiecare răspuns verificat este păstrat pe acest dispozitiv împreună cu domeniul, abilitatea și nivelul de dificultate.</p></div></div>
           <h2 className="subheading">Cum citim profilul</h2>
           <div className="interpret-grid">
             <div><b>85–100%</b><span>Avansat</span><p>Mai multă profunzime, nu mai multe fișe.</p></div>
