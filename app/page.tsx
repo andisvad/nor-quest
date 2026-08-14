@@ -3,11 +3,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { extraQuestions } from "./question-bank-extra";
 import { scienceExplanations } from "./science-explanations";
+import { questionMetadata, type Difficulty } from "./question-metadata";
 
 type View = "home" | "missions" | "progress" | "parent";
 type DomainId = "reading" | "math" | "logic" | "science" | "world" | "geography" | "english" | "digital" | "finance" | "practical" | "social" | "cycling" | "creative";
 type Choice = { label: string; correct: boolean };
-type Question = { prompt: string; choices: Choice[]; feedback: string; explanation?: string; visual?: readonly string[]; visualCaption?: string; visualIndex?: number };
+type Question = { prompt: string; choices: Choice[]; feedback: string; explanation?: string; visual?: readonly string[]; visualCaption?: string; visualIndex?: number; visualSheet?: string; skill?: string; difficulty?: Difficulty };
 type Domain = {
   id: DomainId;
   name: string;
@@ -677,11 +678,17 @@ const baseDomains: Domain[] = [
 
 const domains: Domain[] = baseDomains.map((domain) => {
   const questions = [...domain.questions, ...extraQuestions[domain.id]];
+  const metadata = questionMetadata[domain.id];
   return {
     ...domain,
-    questions: domain.id === "science"
-      ? questions.map((question, index) => ({ ...question, ...scienceExplanations[index], visualIndex: index }))
-      : questions,
+    questions: questions.map((question, index) => ({
+      ...question,
+      ...(domain.id === "science" ? scienceExplanations[index] : {}),
+      visualIndex: index,
+      visualSheet: metadata.sheet,
+      skill: metadata.skills[index],
+      difficulty: metadata.difficulties[index],
+    })),
   };
 });
 
@@ -698,6 +705,9 @@ const defaultProgress: ProgressState = { xp: 120, completed: ["reading", "scienc
 ] };
 
 function levelFromXp(xp: number) { return Math.floor(xp / 100) + 1; }
+function difficultyLabel(difficulty?: Difficulty) {
+  return difficulty === 3 ? "Nivel 3 · Provocare" : difficulty === 2 ? "Nivel 2 · Mediu" : "Nivel 1 · Fundament";
+}
 function scoreLabel(score?: number) {
   if (score === undefined) return "Neexplorat";
   if (score >= 85) return "Avansat";
@@ -920,6 +930,7 @@ export default function Home() {
             <div className="mission-top"><span className="domain-icon">{active.icon}</span><div><small>MISIUNE RAPIDĂ · SET {String.fromCharCode(65 + missionSet)}/3 · {active.role}</small><h2 id="mission-title">{active.name}</h2></div><span className="xp-pill">+20 XP</span></div>
             <div className="mini-progress"><i style={{width:`${((questionIndex + 1) / active.questions.length) * 100}%`}}/><span>{questionIndex + 1} din {active.questions.length}</span></div>
             {active.id === "cycling" && <div className="legal-note"><b>Regula zero pentru Nor:</b> la 10 ani nu poate circula cu bicicleta pe drumurile publice obișnuite. Poate exersa numai pe drumuri special amenajate și semnalizate, cu traseul aprobat de părinte.</div>}
+            <div className="question-tags"><span>🎯 {currentQuestion.skill}</span><span>{difficultyLabel(currentQuestion.difficulty)}</span></div>
             <h3 className="question">{currentQuestion.prompt}</h3>
             <div className="choices">
               {currentQuestion.choices.map((choice, i) => <button key={choice.label} disabled={answered} className={`${selected===i ? "selected" : ""} ${answered ? (choice.correct ? "correct" : selected===i ? "wrong" : "") : ""}`} onClick={() => setSelected(i)}><span>{String.fromCharCode(65+i)}</span>{choice.label}</button>)}
@@ -931,9 +942,9 @@ export default function Home() {
                 <span>→</span>
                 <div className="correct-answer"><small>RĂSPUNS CORECT</small><b>{correctChoice?.label}</b></div>
               </div>
-              {currentQuestion.visualIndex !== undefined && <figure className="science-cartoon">
-                <div role="img" aria-label={currentQuestion.visualCaption} style={{ backgroundPosition: `${(currentQuestion.visualIndex % 5) * 25}% ${Math.floor(currentQuestion.visualIndex / 5) * 50}%` }} />
-                <figcaption>🔎 {currentQuestion.visualCaption}</figcaption>
+              {currentQuestion.visualIndex !== undefined && currentQuestion.visualSheet && <figure className="explanation-cartoon">
+                <div role="img" aria-label={currentQuestion.visualCaption ?? `Ilustrație pentru ${currentQuestion.skill}`} style={{ backgroundImage: `url('${currentQuestion.visualSheet}')`, backgroundPosition: `${(currentQuestion.visualIndex % 5) * 25}% ${Math.floor(currentQuestion.visualIndex / 5) * 50}%` }} />
+                <figcaption>🔎 {currentQuestion.visualCaption ?? `Indiciu vizual: ${currentQuestion.skill}`}</figcaption>
               </figure>}
               {currentQuestion.visual && currentQuestion.visualIndex === undefined && <div className="concept-visual" aria-label={currentQuestion.visualCaption}>
                 <div>{currentQuestion.visual.map((step, index) => <span key={step}><b>{step}</b>{index < currentQuestion.visual!.length - 1 && <i>→</i>}</span>)}</div>
