@@ -7,7 +7,7 @@ import { scienceExplanations } from "./science-explanations";
 type View = "home" | "missions" | "progress" | "parent";
 type DomainId = "reading" | "math" | "logic" | "science" | "world" | "geography" | "english" | "digital" | "finance" | "practical" | "social" | "cycling" | "creative";
 type Choice = { label: string; correct: boolean };
-type Question = { prompt: string; choices: Choice[]; feedback: string; explanation?: string; visual?: readonly string[]; visualCaption?: string };
+type Question = { prompt: string; choices: Choice[]; feedback: string; explanation?: string; visual?: readonly string[]; visualCaption?: string; visualIndex?: number };
 type Domain = {
   id: DomainId;
   name: string;
@@ -680,7 +680,7 @@ const domains: Domain[] = baseDomains.map((domain) => {
   return {
     ...domain,
     questions: domain.id === "science"
-      ? questions.map((question, index) => ({ ...question, ...scienceExplanations[index] }))
+      ? questions.map((question, index) => ({ ...question, ...scienceExplanations[index], visualIndex: index }))
       : questions,
   };
 });
@@ -931,7 +931,11 @@ export default function Home() {
                 <span>→</span>
                 <div className="correct-answer"><small>RĂSPUNS CORECT</small><b>{correctChoice?.label}</b></div>
               </div>
-              {currentQuestion.visual && <div className="concept-visual" aria-label={currentQuestion.visualCaption}>
+              {currentQuestion.visualIndex !== undefined && <figure className="science-cartoon">
+                <div role="img" aria-label={currentQuestion.visualCaption} style={{ backgroundPosition: `${(currentQuestion.visualIndex % 5) * 25}% ${Math.floor(currentQuestion.visualIndex / 5) * 50}%` }} />
+                <figcaption>🔎 {currentQuestion.visualCaption}</figcaption>
+              </figure>}
+              {currentQuestion.visual && currentQuestion.visualIndex === undefined && <div className="concept-visual" aria-label={currentQuestion.visualCaption}>
                 <div>{currentQuestion.visual.map((step, index) => <span key={step}><b>{step}</b>{index < currentQuestion.visual!.length - 1 && <i>→</i>}</span>)}</div>
                 <small>{currentQuestion.visualCaption}</small>
               </div>}
