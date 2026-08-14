@@ -2,11 +2,12 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { extraQuestions } from "./question-bank-extra";
+import { scienceExplanations } from "./science-explanations";
 
 type View = "home" | "missions" | "progress" | "parent";
 type DomainId = "reading" | "math" | "logic" | "science" | "world" | "geography" | "english" | "digital" | "finance" | "practical" | "social" | "cycling" | "creative";
 type Choice = { label: string; correct: boolean };
-type Question = { prompt: string; choices: Choice[]; feedback: string };
+type Question = { prompt: string; choices: Choice[]; feedback: string; explanation?: string; visual?: readonly string[]; visualCaption?: string };
 type Domain = {
   id: DomainId;
   name: string;
@@ -674,10 +675,15 @@ const baseDomains: Domain[] = [
   },
 ];
 
-const domains: Domain[] = baseDomains.map((domain) => ({
-  ...domain,
-  questions: [...domain.questions, ...extraQuestions[domain.id]],
-}));
+const domains: Domain[] = baseDomains.map((domain) => {
+  const questions = [...domain.questions, ...extraQuestions[domain.id]];
+  return {
+    ...domain,
+    questions: domain.id === "science"
+      ? questions.map((question, index) => ({ ...question, ...scienceExplanations[index] }))
+      : questions,
+  };
+});
 
 const domainGroups: Domain["group"][] = [
   "Fundații academice",
@@ -735,6 +741,7 @@ export default function Home() {
     ? Math.round([...latestScores.values()].reduce((a, b) => a + b, 0) / latestScores.size)
     : 0;
   const currentQuestion = active ? active.questions[questionIndex] : null;
+  const correctChoice = currentQuestion?.choices.find((choice) => choice.correct);
 
   function beginMission(domain: Domain) {
     const attemptCount = progress.attempts.filter((attempt) => attempt.domain === domain.id).length;
@@ -917,7 +924,19 @@ export default function Home() {
             <div className="choices">
               {currentQuestion.choices.map((choice, i) => <button key={choice.label} disabled={answered} className={`${selected===i ? "selected" : ""} ${answered ? (choice.correct ? "correct" : selected===i ? "wrong" : "") : ""}`} onClick={() => setSelected(i)}><span>{String.fromCharCode(65+i)}</span>{choice.label}</button>)}
             </div>
-            {answered ? <div className={`feedback ${currentQuestion.choices[selected!].correct ? "good" : "try"}`}><b>{currentQuestion.choices[selected!].correct ? "Excelent raționat!" : "Bună încercare — iată explicația."}</b><p>{currentQuestion.feedback}</p></div> : <div className="thinking-tip">💭 Poți explica în minte de ce ai ales răspunsul?</div>}
+            {answered ? <div className={`feedback ${currentQuestion.choices[selected!].correct ? "good" : "try"}`}>
+              <h4>{currentQuestion.choices[selected!].correct ? "Excelent — ai legat corect indiciile!" : "Hai să vedem exact unde era capcana"}</h4>
+              <div className="answer-compare">
+                <div><small>AI ALES</small><b>{currentQuestion.choices[selected!].label}</b></div>
+                <span>→</span>
+                <div className="correct-answer"><small>RĂSPUNS CORECT</small><b>{correctChoice?.label}</b></div>
+              </div>
+              {currentQuestion.visual && <div className="concept-visual" aria-label={currentQuestion.visualCaption}>
+                <div>{currentQuestion.visual.map((step, index) => <span key={step}><b>{step}</b>{index < currentQuestion.visual!.length - 1 && <i>→</i>}</span>)}</div>
+                <small>{currentQuestion.visualCaption}</small>
+              </div>}
+              <div className="why-box"><b>De ce?</b><p>{currentQuestion.explanation ?? currentQuestion.feedback}</p></div>
+            </div> : <div className="thinking-tip">💭 Poți explica în minte de ce ai ales răspunsul?</div>}
             <button className="primary modal-action" disabled={selected===null} onClick={answered ? advanceMission : checkAnswer}>{answered ? (questionIndex === active.questions.length - 1 ? "Vezi rezultatul" : "Următoarea întrebare") : "Verifică răspunsul"}</button>
             <small className="reward-rule">Primești XP pentru că termini misiunea, indiferent de răspuns.</small>
           </section>
