@@ -5,11 +5,12 @@ import { extraQuestions } from "./question-bank-extra";
 import { scienceExplanations } from "./science-explanations";
 import { questionMetadata, type Difficulty } from "./question-metadata";
 import { dailyFacts, getDailyFactIndex, localDateKey } from "./daily-facts";
+import { logicClarity, type QuestionClarification } from "./logic-clarity";
 
 type View = "home" | "missions" | "progress" | "parent";
 type DomainId = "reading" | "math" | "logic" | "science" | "world" | "geography" | "english" | "digital" | "finance" | "practical" | "social" | "cycling" | "creative";
 type Choice = { label: string; correct: boolean };
-type Question = { id?: string; prompt: string; choices: Choice[]; feedback: string; explanation?: string; visual?: readonly string[]; visualCaption?: string; visualIndex?: number; visualSheet?: string; skill?: string; difficulty?: Difficulty };
+type Question = { id?: string; prompt: string; choices: Choice[]; feedback: string; explanation?: string; visual?: readonly string[]; visualCaption?: string; visualIndex?: number; visualSheet?: string; skill?: string; difficulty?: Difficulty } & Partial<QuestionClarification>;
 type Domain = {
   id: DomainId;
   name: string;
@@ -379,11 +380,11 @@ const baseDomains: Domain[] = [
         feedback: "Pisica este deja la Bogdan; Cezar trebuie să aibă câinele, deci Anei îi rămâne peștele.",
       },
       {
-        prompt: "Ai 9 bile, iar una este mai grea. Care este cea mai bună primă mișcare cu o balanță?",
+        prompt: "Vrei să găsești bila mai grea dintre 9 bile, în cel mult două cântăriri. Ce faci la prima cântărire?",
         choices: [
-          { label: "Cântărești 3 bile contra altor 3", correct: true },
-          { label: "Cântărești 1 bilă contra unei grupe de 8", correct: false },
-          { label: "Cântărești toate cele 9 odată", correct: false },
+          { label: "Pun 3 bile pe un taler, 3 pe celălalt și las 3 deoparte", correct: true },
+          { label: "Pun 1 bilă pe un taler și celelalte 8 pe celălalt", correct: false },
+          { label: "Pun toate cele 9 bile pe un taler și las celălalt gol", correct: false },
         ],
         feedback: "Împărțirea în trei grupe egale reduce problema la doar trei bile după prima cântărire.",
       },
@@ -712,8 +713,9 @@ const domains: Domain[] = baseDomains.map((domain) => {
     questions: questions.map((question, index) => ({
       ...question,
       ...(domain.id === "science" ? scienceExplanations[index] : {}),
+      ...(domain.id === "logic" ? logicClarity[`logic-${String(index + 1).padStart(2, "0")}`] : {}),
       id: `${domain.id}-${String(index + 1).padStart(2, "0")}`,
-      visualIndex: index,
+      visualIndex: domain.id === "logic" && index === 3 ? undefined : index,
       visualSheet: metadata.sheet,
       skill: metadata.skills[index],
       difficulty: metadata.difficulties[index],
@@ -1282,6 +1284,7 @@ export default function Home() {
             <div className="mini-progress"><i style={{width:`${((questionIndex + 1) / active.questions.length) * 100}%`}}/><span>{questionIndex + 1} din {active.questions.length}</span></div>
             {active.id === "cycling" && <div className="legal-note"><b>Regula zero pentru Nor:</b> la 10 ani nu poate circula cu bicicleta pe drumurile publice obișnuite. Poate exersa numai pe drumuri special amenajate și semnalizate, cu traseul aprobat de părinte.</div>}
             <div className="question-tags"><span>🎯 {currentQuestion.skill}</span><span>{difficultyLabel(currentQuestion.difficulty)}</span></div>
+            {currentQuestion.rules && <section className="question-rules" aria-label="Datele și regulile problemei"><h3>Ce știm și ce putem folosi</h3><ul>{currentQuestion.rules.map((rule) => <li key={rule}>{rule}</li>)}</ul></section>}
             <h3 className="question">{currentQuestion.prompt}</h3>
             <div className="choices">
               {currentQuestion.choices.map((choice, i) => <button key={choice.label} disabled={answered} className={`${selected===i ? "selected" : ""} ${answered ? (choice.correct ? "correct" : selected===i ? "wrong" : "") : ""}`} onClick={() => setSelected(i)}><span>{String.fromCharCode(65+i)}</span>{choice.label}</button>)}
@@ -1302,6 +1305,9 @@ export default function Home() {
                 <small>{currentQuestion.visualCaption}</small>
               </div>}
               <div className="why-box"><b>De ce?</b><p>{currentQuestion.explanation ?? currentQuestion.feedback}</p></div>
+              {currentQuestion.solutionCases && <div className="solution-cases"><table><caption>Prima cântărire: 1, 2, 3 comparate cu 4, 5, 6</caption><thead><tr><th scope="col">Ce observi</th><th scope="col">Ce afli sigur</th></tr></thead><tbody>{currentQuestion.solutionCases.map((item) => <tr key={item.observation}><th scope="row">{item.observation}</th><td>{item.conclusion}</td></tr>)}</tbody></table></div>}
+              {currentQuestion.solutionSteps && <section className="solution-steps"><h4>A doua cântărire: găsim bila</h4><ol>{currentQuestion.solutionSteps.map((step) => <li key={step}>{step}</li>)}</ol></section>}
+              {currentQuestion.commonMistakes && <section className="solution-mistakes"><h4>De ce nu alegem celelalte variante?</h4><ul>{currentQuestion.commonMistakes.map((mistake) => <li key={mistake}>{mistake}</li>)}</ul></section>}
             </div> : <div className="thinking-tip">💭 Poți explica în minte de ce ai ales răspunsul?</div>}
             <button className="primary modal-action" disabled={selected===null} onClick={answered ? advanceMission : checkAnswer}>{answered ? (questionIndex === active.questions.length - 1 ? "Vezi rezultatul" : "Următoarea întrebare") : "Verifică răspunsul"}</button>
             <small className="reward-rule">✓ Progres salvat automat · primești XP când termini misiunea.</small>
