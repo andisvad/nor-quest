@@ -52,19 +52,20 @@ const MISSION_DRAFTS_KEY = "nor-quest-mission-drafts-v1";
 const challengeMaterials = ["📦 Carton", "✨ Folie de aluminiu", "🧣 Material textil", "📄 Hârtie", "🧻 Vată", "🧴 Recipient de plastic"];
 const initialChallenge: WeeklyChallengeState = { phase: "brief", materials: [], hypothesis: "", observation: "", reflection: "" };
 
-const academyRanks = [
-  { xp: 0, name: "Boboc Curios", icon: "🌱", reward: "Insigna de început" },
-  { xp: 500, name: "Explorator de Idei", icon: "🧭", reward: "Busola exploratorului" },
-  { xp: 1000, name: "Detectiv al Cunoașterii", icon: "🔎", reward: "Lupa indiciilor" },
-  { xp: 1500, name: "Strateg în Formare", icon: "♟️", reward: "Emblema strategului" },
-  { xp: 2000, name: "Cercetător Junior", icon: "🧪", reward: "Ecusonul laboratorului" },
-  { xp: 2500, name: "Inventator de Soluții", icon: "💡", reward: "Becul inventatorului" },
-  { xp: 3000, name: "Savant al Academiei", icon: "🧠", reward: "Medalia savantului" },
-  { xp: 3500, name: "Maestru al Misiunilor", icon: "🎯", reward: "Scutul misiunilor" },
-  { xp: 4000, name: "Gardian al Cunoașterii", icon: "🛡️", reward: "Cheia bibliotecii" },
-  { xp: 4500, name: "Legendă a Academiei", icon: "⭐", reward: "Steaua Academiei" },
-  { xp: 5000, name: "Rectorul Curiozității", icon: "🎓", reward: "Coroana curiozității" },
-] as const;
+type AcademyRank = { xp: number; name: string; icon: string; reward: string; colors: readonly [string, string] };
+const academyRanks: readonly AcademyRank[] = [
+  { xp: 0, name: "Boboc Curios", icon: "🌱", reward: "Norul Începutului", colors: ["#56c7a1", "#248868"] },
+  { xp: 500, name: "Explorator de Idei", icon: "🧭", reward: "Busola Norilor", colors: ["#62bde9", "#3473c7"] },
+  { xp: 1000, name: "Detectiv al Cunoașterii", icon: "🔎", reward: "Lupa de Argint", colors: ["#8d83f5", "#5542bf"] },
+  { xp: 1500, name: "Strateg în Formare", icon: "♟️", reward: "Tabla Strategului", colors: ["#f19a60", "#c55354"] },
+  { xp: 2000, name: "Cercetător Junior", icon: "🧪", reward: "Atomul Curios", colors: ["#45c8c6", "#237aa0"] },
+  { xp: 2500, name: "Inventator de Soluții", icon: "💡", reward: "Scânteia Nor", colors: ["#ffd560", "#e58b29"] },
+  { xp: 3000, name: "Savant al Academiei", icon: "🧠", reward: "Mintea Galactică", colors: ["#dc78d5", "#833caa"] },
+  { xp: 3500, name: "Maestru al Misiunilor", icon: "🎯", reward: "Ținta de Aur", colors: ["#ff767f", "#bd3558"] },
+  { xp: 4000, name: "Gardian al Cunoașterii", icon: "🛡️", reward: "Scutul Cunoașterii", colors: ["#527be5", "#293d9e"] },
+  { xp: 4500, name: "Legendă a Academiei", icon: "⭐", reward: "Steaua Nor Quest", colors: ["#f9bf3f", "#c46f20"] },
+  { xp: 5000, name: "Rectorul Curiozității", icon: "🎓", reward: "Coroana Academiei", colors: ["#957cf5", "#4932a8"] },
+];
 
 const baseDomains: Domain[] = [
   {
@@ -769,6 +770,19 @@ function scoreLabel(score?: number) {
   return "De consolidat";
 }
 
+function AcademyBadge({ rank, size = "medium", locked = false }: { rank: AcademyRank; size?: "small" | "medium" | "large"; locked?: boolean }) {
+  return <span
+    className={`academy-badge ${size} ${locked ? "locked" : ""}`}
+    style={{ "--badge-light": rank.colors[0], "--badge-dark": rank.colors[1] } as React.CSSProperties}
+    role="img"
+    aria-label={locked ? `${rank.reward}, insignă blocată` : `${rank.reward}, insigna rangului ${rank.name}`}
+  >
+    <i aria-hidden="true">{locked ? "🔒" : rank.icon}</i>
+    <b className="badge-cloud" aria-hidden="true">☁</b>
+    <em aria-hidden="true">✦</em>
+  </span>;
+}
+
 function persistMissionDraft(domain: DomainId, draft: MissionDraft) {
   let storedDrafts: MissionDrafts = {};
   try {
@@ -1114,10 +1128,10 @@ export default function Home() {
           <button className={view === "missions" ? "active" : ""} onClick={() => setView("missions")}>Misiuni</button>
           <button className={view === "progress" ? "active" : ""} onClick={() => setView("progress")}>Drumul meu</button>
         </nav>
-        <div className="player-strip" aria-label={`${currentRank.name}, ${progress.xp} XP`}>
-          <span className="avatar">NO</span>
+        <button className="player-strip" aria-label={`${currentRank.name}, ${progress.xp} XP. Deschide Drumul prin Academie`} onClick={() => setView("progress")}>
+          <AcademyBadge rank={currentRank} size="small" />
           <span><small>{currentRank.name.toUpperCase()}</small><strong>{progress.xp} XP</strong></span>
-        </div>
+        </button>
       </header>
 
       {view === "home" && (
@@ -1201,7 +1215,7 @@ export default function Home() {
           <p className="lead">Câștigi XP când închei misiuni noi, înțelegi răspunsurile și explorezi domenii diferite. La fiecare 500 XP primești un rang nou.</p>
 
           <section className="rank-hero" aria-labelledby="current-rank-title">
-            <span className="rank-hero-icon" aria-hidden="true">{currentRank.icon}</span>
+            <AcademyBadge rank={currentRank} size="large" />
             <div className="rank-hero-copy"><small>RANGUL TĂU ACUM</small><h2 id="current-rank-title">{currentRank.name}</h2><p>{progress.xp} XP în total · încă {xpToNextRank} XP până la <strong>{nextRank.name}</strong></p></div>
             <div className="rank-progress" aria-label={`${Math.round(rankProgress)}% până la rangul următor`}><span><b>{currentRank.xp} XP</b><b>{nextRank.xp} XP</b></span><i><em style={{width:`${rankProgress}%`}} /></i></div>
           </section>
@@ -1212,7 +1226,7 @@ export default function Home() {
               const unlocked = progress.xp >= rank.xp;
               const activeRank = currentRank.xp === rank.xp && progress.xp < 5500;
               return <article className={`rank-card ${unlocked ? "unlocked" : "locked"} ${activeRank ? "current" : ""}`} key={rank.xp}>
-                <span className="rank-medal" aria-hidden="true">{unlocked ? rank.icon : "🔒"}</span>
+                <AcademyBadge rank={rank} locked={!unlocked} />
                 <div><small>{rank.xp.toLocaleString("ro-RO")} XP</small><h3>{rank.name}</h3><p>{unlocked ? rank.reward : `Se deblochează la ${rank.xp.toLocaleString("ro-RO")} XP`}</p></div>
                 {activeRank && <b className="current-rank-pill">RANGUL TĂU</b>}
               </article>;
