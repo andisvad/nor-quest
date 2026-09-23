@@ -23,7 +23,7 @@ type Domain = {
   questions: Question[];
 };
 type Attempt = { id?: string; domain: DomainId; score: number; date: string; setIndex?: number };
-type ProgressState = { xp: number; completed: DomainId[]; attempts: Attempt[]; baselineDate?: string; completedChallenges?: string[] };
+type ProgressState = { xp: number; completed: DomainId[]; attempts: Attempt[]; baselineDate?: string; completedChallenges?: string[]; earnedRewards?: string[] };
 type MissionDraft = { attemptId?: string; startedAt?: string; setIndex: number; questionIndex: number; missionAnswers: boolean[]; selected: number | null; answered: boolean; updatedAt: string };
 type MissionDrafts = Partial<Record<DomainId, MissionDraft>>;
 type AnswerRecord = {
@@ -51,6 +51,20 @@ const WEEKLY_CHALLENGE_ID = "ice-shelter-01";
 const MISSION_DRAFTS_KEY = "nor-quest-mission-drafts-v1";
 const challengeMaterials = ["📦 Carton", "✨ Folie de aluminiu", "🧣 Material textil", "📄 Hârtie", "🧻 Vată", "🧴 Recipient de plastic"];
 const initialChallenge: WeeklyChallengeState = { phase: "brief", materials: [], hypothesis: "", observation: "", reflection: "" };
+
+const academyRanks = [
+  { xp: 0, name: "Boboc Curios", icon: "🌱", reward: "Insigna de început" },
+  { xp: 500, name: "Explorator de Idei", icon: "🧭", reward: "Busola exploratorului" },
+  { xp: 1000, name: "Detectiv al Cunoașterii", icon: "🔎", reward: "Lupa indiciilor" },
+  { xp: 1500, name: "Strateg în Formare", icon: "♟️", reward: "Emblema strategului" },
+  { xp: 2000, name: "Cercetător Junior", icon: "🧪", reward: "Ecusonul laboratorului" },
+  { xp: 2500, name: "Inventator de Soluții", icon: "💡", reward: "Becul inventatorului" },
+  { xp: 3000, name: "Savant al Academiei", icon: "🧠", reward: "Medalia savantului" },
+  { xp: 3500, name: "Maestru al Misiunilor", icon: "🎯", reward: "Scutul misiunilor" },
+  { xp: 4000, name: "Gardian al Cunoașterii", icon: "🛡️", reward: "Cheia bibliotecii" },
+  { xp: 4500, name: "Legendă a Academiei", icon: "⭐", reward: "Steaua Academiei" },
+  { xp: 5000, name: "Rectorul Curiozității", icon: "🎓", reward: "Coroana curiozității" },
+] as const;
 
 const baseDomains: Domain[] = [
   {
@@ -735,7 +749,12 @@ const defaultProgress: ProgressState = { xp: 120, completed: ["reading", "scienc
   { domain: "science", score: 84, date: "2026-08-10" },
 ] };
 
-function levelFromXp(xp: number) { return Math.floor(xp / 100) + 1; }
+function rankFromXp(xp: number) {
+  const baseRank = [...academyRanks].reverse().find((rank) => xp >= rank.xp) ?? academyRanks[0];
+  if (xp < 5500) return baseRank;
+  const rectorLevel = Math.floor((xp - 5000) / 500) + 1;
+  return { ...academyRanks[academyRanks.length - 1], xp: 5000 + (rectorLevel - 1) * 500, name: `Rectorul Curiozității · ${rectorLevel}` };
+}
 function makeAttemptId(domain: DomainId) {
   return `${domain}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 }
@@ -905,6 +924,11 @@ export default function Home() {
   const timerLabel = `${String(Math.floor(secondsLeft / 60)).padStart(2, "0")}:${String(secondsLeft % 60).padStart(2, "0")}`;
   const dailyFact = dailyFacts[dailyFactNumber];
   const dailyFactArtPosition = `${(dailyFact.art % 4) * (100 / 3)}% ${Math.floor(dailyFact.art / 4) * 100}%`;
+  const currentRank = rankFromXp(progress.xp);
+  const currentRankIndex = academyRanks.findIndex((rank) => rank.xp === currentRank.xp);
+  const nextRank = progress.xp < 5000 ? academyRanks[currentRankIndex + 1] : { ...currentRank, xp: currentRank.xp + 500, name: `Rectorul Curiozității · ${Math.floor((currentRank.xp - 5000) / 500) + 2}` };
+  const rankProgress = Math.min(100, Math.max(0, ((progress.xp - currentRank.xp) / 500) * 100));
+  const xpToNextRank = Math.max(0, nextRank.xp - progress.xp);
 
   function beginMission(domain: Domain) {
     const attemptCount = progress.attempts.filter((attempt) => attempt.domain === domain.id).length;
@@ -976,13 +1000,26 @@ export default function Home() {
   function finishMission() {
     if (!active || missionAnswers.length !== active.questions.length) return;
     const score = Math.round((missionAnswers.filter(Boolean).length / active.questions.length) * 100);
-    setProgress((old) => ({
-      ...old,
-      xp: old.xp + 20,
-      completed: old.completed.includes(active.id) ? old.completed : [...old.completed, active.id],
-      attempts: [...old.attempts, { id: missionAttemptId, domain: active.id, score, date: new Date().toISOString().slice(0, 10), setIndex: missionSet }],
-      baselineDate: old.baselineDate ?? new Date().toISOString().slice(0, 10),
-    }));
+    setProgress((old) => {
+      const isFirstCompletion = !old.attempts.some((attempt) => attempt.domain === active.id && (attempt.setIndex ?? 0) === missionSet);
+      const performanceBonus = score === 100 ? 15 : score >= 80 ? 10 : score >= 60 ? 5 : 0;
+      const nextAttempts = [...old.attempts, { id: missionAttemptId, domain: active.id, score, date: new Date().toISOString().slice(0, 10), setIndex: missionSet }];
+      const earnedRewards = old.earnedRewards ?? [];
+      const domainsInSet = new Set(nextAttempts.filter((attempt) => (attempt.setIndex ?? 0) === missionSet).map((attempt) => attempt.domain));
+      const groupsInSet = new Set(domains.filter((domain) => domainsInSet.has(domain.id)).map((domain) => domain.group));
+      const diversityKey = `diversity-${missionSet}`;
+      const balanceKey = `balance-${missionSet}`;
+      const diversityBonus = isFirstCompletion && domainsInSet.size >= 3 && !earnedRewards.includes(diversityKey) ? 25 : 0;
+      const balanceBonus = isFirstCompletion && groupsInSet.size === domainGroups.length && !earnedRewards.includes(balanceKey) ? 50 : 0;
+      return {
+        ...old,
+        xp: old.xp + (isFirstCompletion ? 20 + performanceBonus + diversityBonus + balanceBonus : 0),
+        completed: old.completed.includes(active.id) ? old.completed : [...old.completed, active.id],
+        attempts: nextAttempts,
+        earnedRewards: [...earnedRewards, ...(diversityBonus ? [diversityKey] : []), ...(balanceBonus ? [balanceKey] : [])],
+        baselineDate: old.baselineDate ?? new Date().toISOString().slice(0, 10),
+      };
+    });
     setDrafts((old) => {
       const next = { ...old };
       delete next[active.id];
@@ -1075,11 +1112,11 @@ export default function Home() {
         <nav className="nav-tabs" aria-label="Navigare principală">
           <button className={view === "home" ? "active" : ""} onClick={() => setView("home")}>Acasă</button>
           <button className={view === "missions" ? "active" : ""} onClick={() => setView("missions")}>Misiuni</button>
-          <button className={view === "progress" ? "active" : ""} onClick={() => setView("progress")}>Progres</button>
+          <button className={view === "progress" ? "active" : ""} onClick={() => setView("progress")}>Drumul meu</button>
         </nav>
-        <div className="player-strip" aria-label={`Nivel ${levelFromXp(progress.xp)}, ${progress.xp} XP`}>
+        <div className="player-strip" aria-label={`${currentRank.name}, ${progress.xp} XP`}>
           <span className="avatar">NO</span>
-          <span><small>NIVEL {levelFromXp(progress.xp)}</small><strong>{progress.xp} XP</strong></span>
+          <span><small>{currentRank.name.toUpperCase()}</small><strong>{progress.xp} XP</strong></span>
         </div>
       </header>
 
@@ -1148,7 +1185,7 @@ export default function Home() {
                   return <article className={`mission-row ${hasResult ? "completed" : ""}`} key={d.id} style={{"--accent":d.color,"--soft":d.soft} as React.CSSProperties}>
                     <span className="mission-number">{isPerfect ? "✓" : String(domains.indexOf(d) + 1).padStart(2,"0")}</span><span className="domain-icon">{d.icon}</span>
                     <div><small>{d.role}</small><h3>{d.name}</h3><p>{d.tagline}</p></div>
-                    <span className="mission-meta">{hasResult ? <><b className="mission-score">{isPerfect ? "✓ " : ""}{score}%</b><br/><span>{isPerfect ? "misiune completă" : "continuă misiunea"}</span></> : <>{draft ? `${draft.missionAnswers.length}/5 rezolvate` : "5 întrebări"}<br/><b>+20 XP</b></>}</span>
+                    <span className="mission-meta">{hasResult ? <><b className="mission-score">{isPerfect ? "✓ " : ""}{score}%</b><br/><span>{isPerfect ? "misiune completă" : "continuă misiunea"}</span></> : <>{draft ? `${draft.missionAnswers.length}/5 rezolvate` : "5 întrebări"}<br/><b>+20–35 XP</b></>}</span>
                     <button onClick={() => beginMission(d)}>{isPerfect ? "Reia" : draft || hasResult ? "Continuă" : "Începe"}</button>
                   </article>;
                 })}
@@ -1159,14 +1196,45 @@ export default function Home() {
       )}
 
       {view === "progress" && (
-        <section className="page-section">
-          <span className="eyebrow">PROFILUL TĂU</span><h1>Nu un scor. O constelație.</h1>
-          <p className="lead">Fiecare abilitate crește în ritmul ei. Căutăm direcția următorului pas, nu perfecțiunea.</p>
-          <div className="progress-summary">
+        <section className="page-section academy-road-page">
+          <span className="eyebrow">DRUMUL PRIN ACADEMIE</span><h1>Fiecare misiune te duce mai departe.</h1>
+          <p className="lead">Câștigi XP când închei misiuni noi, înțelegi răspunsurile și explorezi domenii diferite. La fiecare 500 XP primești un rang nou.</p>
+
+          <section className="rank-hero" aria-labelledby="current-rank-title">
+            <span className="rank-hero-icon" aria-hidden="true">{currentRank.icon}</span>
+            <div className="rank-hero-copy"><small>RANGUL TĂU ACUM</small><h2 id="current-rank-title">{currentRank.name}</h2><p>{progress.xp} XP în total · încă {xpToNextRank} XP până la <strong>{nextRank.name}</strong></p></div>
+            <div className="rank-progress" aria-label={`${Math.round(rankProgress)}% până la rangul următor`}><span><b>{currentRank.xp} XP</b><b>{nextRank.xp} XP</b></span><i><em style={{width:`${rankProgress}%`}} /></i></div>
+          </section>
+
+          <h2 className="academy-section-title">Rangurile Academiei</h2>
+          <div className="rank-road">
+            {academyRanks.map((rank) => {
+              const unlocked = progress.xp >= rank.xp;
+              const activeRank = currentRank.xp === rank.xp && progress.xp < 5500;
+              return <article className={`rank-card ${unlocked ? "unlocked" : "locked"} ${activeRank ? "current" : ""}`} key={rank.xp}>
+                <span className="rank-medal" aria-hidden="true">{unlocked ? rank.icon : "🔒"}</span>
+                <div><small>{rank.xp.toLocaleString("ro-RO")} XP</small><h3>{rank.name}</h3><p>{unlocked ? rank.reward : `Se deblochează la ${rank.xp.toLocaleString("ro-RO")} XP`}</p></div>
+                {activeRank && <b className="current-rank-pill">RANGUL TĂU</b>}
+              </article>;
+            })}
+          </div>
+
+          <h2 className="academy-section-title">Cum câștigi XP</h2>
+          <div className="xp-rules">
+            <article><b>+20 XP</b><span>Termini pentru prima dată un set de misiune</span></article>
+            <article><b>+5 / +10 / +15 XP</b><span>Obții 3, 4 sau 5 răspunsuri corecte din 5</span></article>
+            <article><b>+25 XP</b><span>Explorezi 3 domenii diferite în aceeași rundă</span></article>
+            <article><b>+50 XP</b><span>Acoperi toate cele 4 familii de cunoștințe</span></article>
+            <article><b>+40 XP</b><span>Finalizezi Provocarea săptămânii</span></article>
+          </div>
+          <div className="academy-fair-play"><span>🧠</span><div><b>XP pentru progres adevărat</b><p>Poți relua orice test ca să exersezi, dar repetarea aceluiași set nu acordă din nou XP. Nu pierzi niciodată XP pentru un răspuns greșit.</p></div></div>
+
+          <h2 className="academy-section-title">Harta abilităților tale</h2>
+          <div className="progress-summary academy-summary">
             <div><small>LUMI EXPLORATE</small><b>{explored}<span>/{domains.length}</span></b></div>
             <div><small>XP CÂȘTIGAT</small><b>{progress.xp}</b></div>
             <div><small>MEDIE ORIENTATIVĂ</small><b>{average || "—"}<span>{average ? "%" : ""}</span></b></div>
-            <div><small>URMĂTORUL PAS</small><strong>{nextDomain.name}</strong></div>
+            <div><small>URMĂTOAREA MISIUNE</small><strong>{nextDomain.name}</strong></div>
           </div>
           <div className="skill-bars">
             {domains.map((d) => { const s=latestScores.get(d.id) ?? 0; return <div className="skill-row" key={d.id}>
