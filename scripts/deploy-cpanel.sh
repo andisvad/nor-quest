@@ -2,12 +2,18 @@
 # Run as the cPanel account, in the private application directory.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+# cPanel Git deployment jobs may not inherit the application's Node.js PATH.
+if [[ -x /opt/cpanel/ea-nodejs24/bin/node ]]; then
+  export PATH="/opt/cpanel/ea-nodejs24/bin:$PATH"
+fi
 if [[ "$(node -p 'process.versions.node.split(".")[0]')" != 24 ]]; then
   echo "Nor Quest requires Node.js 24 on the deployment host." >&2
   exit 1
 fi
 if command -v pnpm >/dev/null && [[ "$(pnpm --version)" == "11.25.0" ]]; then
   pnpm_cmd=(pnpm)
+elif command -v npm >/dev/null; then
+  pnpm_cmd=(npm exec --yes --package=pnpm@11.25.0 -- pnpm)
 elif command -v corepack >/dev/null; then
   pnpm_cmd=(corepack pnpm@11.25.0)
 else
