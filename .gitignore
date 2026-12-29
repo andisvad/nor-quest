@@ -38,3 +38,16 @@ yarn-error.log*
 /.wrangler/
 /outputs/
 /work/
+
+# Local Cloudflare secrets
+.dev.vars
+.dev.vars.*
+
+# Node.js local databases
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+
+# Passenger restart marker
+/tmp/

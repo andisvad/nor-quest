@@ -1,5 +1,6 @@
 import vinext from "vinext";
 import { defineConfig } from "vite";
+import { resolve } from "node:path";
 import hostingConfig from "./.openai/hosting.json";
 import { sites } from "./build/sites-vite-plugin";
 
@@ -34,6 +35,12 @@ const localBindingConfig = {
 };
 
 export default defineConfig(async () => {
+  if (process.env.NOR_QUEST_RUNTIME === "node") {
+    return {
+      plugins: [vinext()],
+      resolve: { alias: [{ find: "../../../db/school-runtime", replacement: resolve("db/school-runtime-node.ts") }] },
+    };
+  }
   // Keep Wrangler and Miniflare state project-local. These are non-secret tool
   // settings; application environment belongs in ignored `.env*` files.
   process.env.WRANGLER_WRITE_LOGS ??= "false";

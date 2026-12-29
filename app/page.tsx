@@ -772,12 +772,12 @@ function scoreLabel(score?: number) {
 
 function AcademyBadge({ rank, size = "medium", locked = false }: { rank: AcademyRank; size?: "small" | "medium" | "large"; locked?: boolean }) {
   return <span
-    className={`academy-badge ${size} ${locked ? "locked" : ""}`}
+    className={`academy-badge ${size}`}
     style={{ "--badge-light": rank.colors[0], "--badge-dark": rank.colors[1] } as React.CSSProperties}
     role="img"
     aria-label={locked ? `${rank.reward}, insignă blocată` : `${rank.reward}, insigna rangului ${rank.name}`}
   >
-    <i aria-hidden="true">{locked ? "🔒" : rank.icon}</i>
+    <i aria-hidden="true">{rank.icon}</i>
     <b className="badge-cloud" aria-hidden="true">☁</b>
     <em aria-hidden="true">✦</em>
   </span>;
@@ -1227,7 +1227,7 @@ export default function Home() {
               const activeRank = currentRank.xp === rank.xp && progress.xp < 5500;
               return <article className={`rank-card ${unlocked ? "unlocked" : "locked"} ${activeRank ? "current" : ""}`} key={rank.xp}>
                 <AcademyBadge rank={rank} locked={!unlocked} />
-                <div><small>{rank.xp.toLocaleString("ro-RO")} XP</small><h3>{rank.name}</h3><p>{unlocked ? rank.reward : `Se deblochează la ${rank.xp.toLocaleString("ro-RO")} XP`}</p></div>
+                <div><small>{rank.xp.toLocaleString("ro-RO")} XP</small><h3>{rank.name}</h3><p>{unlocked ? rank.reward : <><span className="rank-lock" aria-hidden="true">🔒</span>Se deblochează la {rank.xp.toLocaleString("ro-RO")} XP</>}</p></div>
                 {activeRank && <b className="current-rank-pill">RANGUL TĂU</b>}
               </article>;
             })}
@@ -1281,7 +1281,7 @@ export default function Home() {
         </section>
       )}
 
-      <footer><span>Nor Quest · făcut pentru progres real</span><button onClick={() => setView("parent")}>Zona părintelui 🔒</button></footer>
+      <footer><span>Nor Quest · făcut pentru progres real</span><div style={{display:"flex",gap:14,flexWrap:"wrap"}}><a href="/admin" style={{color:"inherit",fontWeight:700}}>Conturi și administrare</a><button onClick={() => setView("parent")}>Zona părintelui 🔒</button></div></footer>
 
       {dailyFactOpen && (
         <div className="modal-backdrop fact-backdrop" role="dialog" aria-modal="true" aria-labelledby="daily-fact-title">
